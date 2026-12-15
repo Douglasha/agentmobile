@@ -38,9 +38,16 @@ final class ApiService
         $assetTag   = $tokenRow['asset_tag'] ?? ($payload['asset_tag'] ?? null);
 
         $existingDevice = Device::findByUuid($deviceUuid);
-        $targetPhoneId  = $prePhoneId ?? ($existingDevice !== null && !empty($existingDevice['phones_id'])
-            ? (int) $existingDevice['phones_id']
-            : null);
+        $matchedByInv   = InventoryMapper::findExistingPhoneId(
+            is_string($assetTag) ? $assetTag : null,
+            self::nullableString($payload['serial_number'] ?? null, 100),
+            self::nullableString($payload['imei'] ?? null, 64)
+        );
+        $targetPhoneId  = $prePhoneId
+            ?? $matchedByInv
+            ?? ($existingDevice !== null && !empty($existingDevice['phones_id'])
+                ? (int) $existingDevice['phones_id']
+                : null);
 
         $phoneId = InventoryMapper::syncPhone(
             $payload,
@@ -50,13 +57,17 @@ final class ApiService
             is_string($assetTag) ? $assetTag : null
         );
 
+        // Aproveita entidade, patrimônio e IMEI já existentes no Phone vinculado (ex.: comentados no cadastro)
+        $existingIds = InventoryMapper::extractExistingIdentifiers($phoneId);
+        $resolvedEntity = $existingIds['entities_id'] ?? $entitiesId;
+
         $rawDeviceToken = bin2hex(random_bytes(32));
         $tokenHash      = hash('sha256', $rawDeviceToken);
         $now            = date('Y-m-d H:i:s');
 
         $record = [
             'phones_id'         => $phoneId > 0 ? $phoneId : null,
-            'entities_id'       => $entitiesId,
+            'entities_id'       => $resolvedEntity,
             'device_uuid'       => substr($deviceUuid, 0, 64),
             'token_hash'        => $tokenHash,
             'device_name'       => self::nullableString($payload['device_name'] ?? null, 255),
@@ -70,14 +81,18 @@ final class ApiService
             'is_revoked'        => 0,
         ];
 
-        if (($imei = self::nullableString($payload['imei'] ?? null, 64)) !== null) {
-            $record['imei'] = $imei;
+        $resolvedImei   = self::nullableString($payload['imei'] ?? null, 64) ?? $existingIds['imei'];
+        $resolvedSerial = self::nullableString($payload['serial_number'] ?? null, 100) ?? $existingIds['serial'];
+        $resolvedAsset  = $existingIds['asset_tag'] ?? self::nullableString($assetTag, 100);
+
+        if ($resolvedImei !== null) {
+            $record['imei'] = $resolvedImei;
         }
-        if (($serial = self::nullableString($payload['serial_number'] ?? null, 100)) !== null) {
-            $record['serial_number'] = $serial;
+        if ($resolvedSerial !== null) {
+            $record['serial_number'] = $resolvedSerial;
         }
-        if (($cleanAsset = self::nullableString($assetTag, 100)) !== null) {
-            $record['asset_tag'] = $cleanAsset;
+        if ($resolvedAsset !== null) {
+            $record['asset_tag'] = $resolvedAsset;
         }
 
         if ($existingDevice !== null) {
