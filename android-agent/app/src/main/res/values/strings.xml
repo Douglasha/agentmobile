@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Agent Mobile GLPI</string>
+    <string name="device_admin_description">Agente corporativo de inventário e rastreabilidade integrado ao GLPI.</string>
+</resources>

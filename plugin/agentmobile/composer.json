@@ -1,0 +1,20 @@
+{
+  "name": "unimed/agentmobile",
+  "description": "Inventário, gestão e rastreabilidade (ativos e GPS gratuito via OpenStreetMap) de dispositivos móveis Android integrados ao GLPI",
+  "type": "glpi-plugin",
+  "license": "GPL-3.0-or-later",
+  "authors": [
+    {
+      "name": "Douglas Amaral",
+      "email": "douglas.henriqueamaral@gmail.com"
+    },
+    {
+      "name": "Gemini"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "GlpiPlugin\\Agentmobile\\": "src/"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+# Android Studio / Gradle
+android-agent/.gradle/
+android-agent/.idea/
+android-agent/.kotlin/
+android-agent/build/
+android-agent/app/build/
+android-agent/local.properties
+*.iml
+*.hprof
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# PHP / Composer / GLPI
+vendor/
+composer.lock
+*.log
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/

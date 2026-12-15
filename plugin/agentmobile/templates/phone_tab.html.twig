@@ -1,0 +1,254 @@
+<div class="container-fluid py-2">
+    {% if device is null %}
+        <div class="alert alert-secondary">
+            <h4 class="alert-title">Nenhum Agente Android vinculado a este Telefone</h4>
+            <p class="mb-2">
+                Se este dispositivo for Android, acesse o painel do <strong>Agent Mobile</strong> e gere um QR Code de pareamento selecionando este ativo (<strong>{{ phone_name }}</strong>).
+                Se for iOS, continue gerenciando normalmente pelas abas nativas do GLPI.
+            </p>
+            <a href="{{ root_doc }}/plugins/agentmobile/front/dashboard.php" class="btn btn-primary btn-sm">
+                <i class="ti ti-qrcode me-1"></i> Abrir Painel Agent Mobile
+            </a>
+        </div>
+    {% else %}
+        <div class="row g-3 mb-3">
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h4 class="card-title mb-0">Telemetria &amp; Rastreabilidade</h4>
+                        <div>
+                            {% if device.is_revoked %}
+                                <span class="badge bg-secondary text-white">Revogado</span>
+                            {% elseif status == 'online' %}
+                                <span class="badge bg-success text-white">Online</span>
+                            {% elseif status == 'warning' %}
+                                <span class="badge bg-warning text-dark">Atenção</span>
+                            {% else %}
+                                <span class="badge bg-danger text-white">Inativo</span>
+                            {% endif %}
+                            {% if device.is_device_owner %}
+                                <span class="badge bg-azure-lt ms-1">Device Owner</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row mb-0 small">
+                            <dt class="col-5 text-muted">UUID do Agente</dt>
+                            <dd class="col-7 font-monospace">{{ device.device_uuid }}</dd>
+
+                            <dt class="col-5 text-muted">Fabricante / Modelo</dt>
+                            <dd class="col-7">{{ device.manufacturer ?: '-' }} {{ device.model ?: '' }}</dd>
+
+                            <dt class="col-5 text-muted">Android / Patch</dt>
+                            <dd class="col-7">Android {{ device.os_version ?: '-' }} (Patch: {{ device.security_patch ?: '-' }})</dd>
+
+                            <dt class="col-5 text-muted">Versão do APK</dt>
+                            <dd class="col-7">{{ device.agent_version ?: '-' }}</dd>
+
+                            <dt class="col-5 text-muted">Bateria</dt>
+                            <dd class="col-7">
+                                {{ device.battery_level is not null ? device.battery_level ~ '%' : '-' }}
+                                {{ device.is_charging ? '(Carregando)' : '' }}
+                            </dd>
+
+                            <dt class="col-5 text-muted">Armazenamento</dt>
+                            <dd class="col-7">
+                                {% if device.storage_total_mb %}
+                                    {{ (device.storage_free_mb / 1024)|number_format(1, ',', '.') }} GB livres de
+                                    {{ (device.storage_total_mb / 1024)|number_format(1, ',', '.') }} GB
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </dd>
+
+                            <dt class="col-5 text-muted">Memória RAM</dt>
+                            <dd class="col-7">
+                                {% if device.ram_total_mb %}
+                                    {{ device.ram_free_mb }} MB livres / {{ device.ram_total_mb }} MB totais
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </dd>
+
+                            <dt class="col-5 text-muted">Rede / IP / Wi-Fi</dt>
+                            <dd class="col-7">{{ device.network_type ?: '-' }} | {{ device.ip_address ?: '-' }} {{ device.wifi_ssid ? '(' ~ device.wifi_ssid ~ ')' : '' }}</dd>
+
+                            <dt class="col-5 text-muted">Último Heartbeat</dt>
+                            <dd class="col-7">{{ device.last_heartbeat_at ?: '-' }}</dd>
+
+                            <dt class="col-5 text-muted">Último Inventário</dt>
+                            <dd class="col-7">{{ device.last_inventory_at ?: '-' }}</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">IMEI, Número de Série e Patrimônio</h4>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted">
+                            Em modo <em>Device Owner</em>, IMEI e Serial são capturados automaticamente.
+                            Em modo padrão (Android 10+), você pode preencher manualmente abaixo — futuras sincronizações <strong>não sobrescrevem</strong> esses dados com vazio.
+                        </p>
+                        <form method="post" action="{{ root_doc }}/plugins/agentmobile/front/action.php">
+                            <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="action" value="update_manual_identifiers">
+                            <input type="hidden" name="device_id" value="{{ device.id }}">
+                            <input type="hidden" name="phone_id" value="{{ phone_id }}">
+
+                            <div class="mb-2">
+                                <label class="form-label small mb-1">IMEI</label>
+                                <input type="text" name="imei" class="form-control form-control-sm font-monospace" value="{{ device.imei ?: '' }}" {{ can_manage ? '' : 'readonly' }}>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small mb-1">Número de Série</label>
+                                <input type="text" name="serial_number" class="form-control form-control-sm font-monospace" value="{{ device.serial_number ?: '' }}" {{ can_manage ? '' : 'readonly' }}>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small mb-1">Patrimônio (Tag)</label>
+                                <input type="text" name="asset_tag" class="form-control form-control-sm" value="{{ device.asset_tag ?: '' }}" {{ can_manage ? '' : 'readonly' }}>
+                            </div>
+                            {% if can_manage %}
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="ti ti-device-floppy me-1"></i> Salvar Identificadores
+                                </button>
+                            {% endif %}
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if gps_enabled %}
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="card-title mb-0"><i class="ti ti-map-2 me-1"></i> Última Localização &amp; Histórico GPS</h4>
+                    {% if device.last_latitude is not null and device.last_longitude is not null %}
+                        <a href="https://www.openstreetmap.org/?mlat={{ device.last_latitude }}&mlon={{ device.last_longitude }}#map=16/{{ device.last_latitude }}/{{ device.last_longitude }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                            Abrir no OpenStreetMap
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if locations|length > 0 %}
+                        <div id="agentmobile-device-map" style="height: 300px; width: 100%; background: #f3f5f8;" class="rounded mb-3"></div>
+                        <div class="table-responsive" style="max-height: 220px; overflow-y: auto;">
+                            <table class="table table-sm table-striped mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Data/Hora</th>
+                                        <th>Latitude</th>
+                                        <th>Longitude</th>
+                                        <th>Precisão (m)</th>
+                                        <th>Provedor</th>
+                                        <th>Bateria</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for loc in locations %}
+                                        <tr>
+                                            <td>{{ loc.captured_at }}</td>
+                                            <td class="font-monospace">{{ loc.latitude }}</td>
+                                            <td class="font-monospace">{{ loc.longitude }}</td>
+                                            <td>{{ loc.accuracy is not null ? loc.accuracy|number_format(1, ',', '.') : '-' }}</td>
+                                            <td>{{ loc.provider ?: '-' }}</td>
+                                            <td>{{ loc.battery_level is not null ? loc.battery_level ~ '%' : '-' }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">Nenhuma coordenada GPS recebida para este dispositivo ainda.</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">Aplicativos Instalados ({{ apps|length }})</h4>
+            </div>
+            <div class="table-responsive" style="max-height: 340px; overflow-y: auto;">
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Aplicativo</th>
+                            <th>Pacote</th>
+                            <th>Versão</th>
+                            <th>Tipo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for app in apps %}
+                            <tr>
+                                <td>{{ app.app_name }}</td>
+                                <td class="font-monospace small">{{ app.package_name }}</td>
+                                <td>{{ app.version_name ?: '-' }}</td>
+                                <td>
+                                    <span class="badge {{ app.is_system ? 'bg-secondary-lt' : 'bg-blue-lt' }}">
+                                        {{ app.is_system ? 'Sistema' : 'Usuário' }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="text-muted text-center py-3">
+                                    Nenhum aplicativo inventariado ainda.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if gps_enabled and locations|length > 0 %}
+            <script>
+            (function () {
+                const points = {{ locations|json_encode|raw }};
+
+                function renderDeviceMap() {
+                    const el = document.getElementById('agentmobile-device-map');
+                    if (!el || typeof L === 'undefined' || !points.length) {
+                        return;
+                    }
+                    const latest = points[0];
+                    const map = L.map(el).setView([latest.latitude, latest.longitude], 15);
+                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '&copy; OpenStreetMap contributors'
+                    }).addTo(map);
+
+                    const latlngs = points.map((p) => [p.latitude, p.longitude]);
+                    if (latlngs.length > 1) {
+                        L.polyline(latlngs, { color: '#206bc4', weight: 3, opacity: 0.7 }).addTo(map);
+                    }
+
+                    L.marker([latest.latitude, latest.longitude])
+                        .addTo(map)
+                        .bindPopup(`<strong>Última posição</strong><br>${latest.captured_at}`)
+                        .openPopup();
+                }
+
+                if (typeof L === 'undefined') {
+                    const css = document.createElement('link');
+                    css.rel = 'stylesheet';
+                    css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                    document.head.appendChild(css);
+
+                    const js = document.createElement('script');
+                    js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                    js.onload = renderDeviceMap;
+                    document.head.appendChild(js);
+                } else {
+                    renderDeviceMap();
+                }
+            })();
+            </script>
+        {% endif %}
+    {% endif %}
+</div>

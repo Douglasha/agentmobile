@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="#F4F6FA">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Agent Mobile GLPI"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="#1E293B" />
+
+        <TextView
+            android:id="@+id/tvSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Inventário e rastreabilidade corporativa"
+            android:textSize="13sp"
+            android:textColor="#64748B"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Cartão de Status -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="14dp"
+            android:elevation="2dp"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:id="@+id/tvStatusBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="STATUS: NÃO PAREADO"
+                android:textStyle="bold"
+                android:textSize="14sp"
+                android:textColor="#DC2626" />
+
+            <TextView
+                android:id="@+id/tvStatusDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textSize="13sp"
+                android:textColor="#334155"
+                android:text="Aguardando pareamento com o servidor GLPI." />
+        </LinearLayout>
+
+        <!-- Seção de Pareamento -->
+        <LinearLayout
+            android:id="@+id/layoutEnrollment"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="14dp"
+            android:elevation="2dp"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="1. Pareamento com o GLPI"
+                android:textStyle="bold"
+                android:textSize="16sp"
+                android:layout_marginBottom="10dp" />
+
+            <Button
+                android:id="@+id/btnScanQr"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Escanear QR Code do GLPI"
+                android:layout_marginBottom="10dp" />
+
+            <EditText
+                android:id="@+id/etServerUrl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="URL do GLPI (ex.: https://glpi.empresa.com.br)"
+                android:inputType="textUri"
+                android:layout_marginBottom="8dp" />
+
+            <EditText
+                android:id="@+id/etToken"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Token Temporário ou JSON do QR Code"
+                android:inputType="text"
+                android:layout_marginBottom="10dp" />
+
+            <Button
+                android:id="@+id/btnEnroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Parear Dispositivo" />
+        </LinearLayout>
+
+        <!-- Identificadores Manuais (Opcional quando fora do Device Owner) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="14dp"
+            android:elevation="2dp"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Identificadores Corporativos (Opcional)"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:layout_marginBottom="4dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Em modo Device Owner, IMEI e Serial são automáticos. No modo padrão, informe aqui se desejar."
+                android:textSize="12sp"
+                android:textColor="#64748B"
+                android:layout_marginBottom="8dp" />
+
+            <EditText
+                android:id="@+id/etAssetTag"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Patrimônio (ex.: PAT-00142)"
+                android:inputType="text"
+                android:layout_marginBottom="6dp" />
+
+            <EditText
+                android:id="@+id/etImei"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="IMEI (opcional)"
+                android:inputType="text"
+                android:layout_marginBottom="6dp" />
+
+            <EditText
+                android:id="@+id/etSerial"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Número de Série (opcional)"
+                android:inputType="text"
+                android:layout_marginBottom="8dp" />
+
+            <Button
+                android:id="@+id/btnSaveIdentifiers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Salvar Identificadores" />
+        </LinearLayout>
+
+        <!-- Ações Operacionais -->
+        <LinearLayout
+            android:id="@+id/layoutActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="14dp"
+            android:elevation="2dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Ações &amp; Permissões"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:layout_marginBottom="10dp" />
+
+            <Button
+                android:id="@+id/btnSyncNow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Sincronizar Inventário Agora"
+                android:layout_marginBottom="8dp" />
+
+            <Button
+                android:id="@+id/btnHeartbeatNow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Enviar Heartbeat + GPS Agora"
+                android:layout_marginBottom="8dp" />
+
+            <Button
+                android:id="@+id/btnPermissions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Conceder Permissão de Localização (GPS)"
+                android:layout_marginBottom="8dp" />
+
+            <Button
+                android:id="@+id/btnUnpair"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Desvincular deste Servidor"
+                android:backgroundTint="#B91C1C" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="monospace"
+            android:textSize="12sp"
+            android:textColor="#475569" />
+
+    </LinearLayout>
+</ScrollView>
