@@ -109,7 +109,7 @@ final class ApiService
     {
         global $DB;
 
-        $device = self::authenticateDevice($authHeader);
+        $device = self::authenticateDevice($authHeader, $payload);
         if ($device === null) {
             return self::error(401, 'Não autorizado ou dispositivo revogado.');
         }
@@ -184,7 +184,7 @@ final class ApiService
     {
         global $DB;
 
-        $device = self::authenticateDevice($authHeader);
+        $device = self::authenticateDevice($authHeader, $payload);
         if ($device === null) {
             return self::error(401, 'Não autorizado ou dispositivo revogado.');
         }
@@ -289,15 +289,27 @@ final class ApiService
     }
 
     /**
+     * Aceita tanto "Authorization: Bearer <token>", quanto token puro via "X-Agent-Token"
+     * ou fallback no campo JSON "device_token" (protege contra Apache/PHP-FPM que remove Authorization).
+     *
+     * @param array<string, mixed>|null $payload
      * @return array<string, mixed>|null
      */
-    private static function authenticateDevice(string $header): ?array
+    private static function authenticateDevice(string $header, ?array $payload = null): ?array
     {
-        if (!str_starts_with($header, 'Bearer ')) {
+        $token = trim($header);
+        if (stripos($token, 'Bearer ') === 0) {
+            $token = trim(substr($token, 7));
+        }
+
+        if ($token === '' && is_array($payload) && !empty($payload['device_token']) && is_string($payload['device_token'])) {
+            $token = trim($payload['device_token']);
+        }
+
+        if ($token === '') {
             return null;
         }
 
-        $token = trim(substr($header, 7));
         return Device::findByBearerToken($token);
     }
 

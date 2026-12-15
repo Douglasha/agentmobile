@@ -95,6 +95,7 @@ class ApiClient {
 
         if (!bearerToken.isNullOrBlank()) {
             builder.header("Authorization", "Bearer $bearerToken")
+            builder.header("X-Agent-Token", bearerToken)
         }
         return builder.build()
     }

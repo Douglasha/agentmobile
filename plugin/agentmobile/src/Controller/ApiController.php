@@ -29,7 +29,7 @@ final class ApiController extends AbstractController
     #[SecurityStrategy(Firewall::STRATEGY_NO_CHECK)]
     public function inventory(Request $request): Response
     {
-        $auth = (string) $request->headers->get('Authorization', '');
+        $auth = $this->extractToken($request);
         $res  = ApiService::handleInventory($auth, $this->decodeJson($request));
         return new JsonResponse($res['body'], $res['status_code']);
     }
@@ -38,7 +38,7 @@ final class ApiController extends AbstractController
     #[SecurityStrategy(Firewall::STRATEGY_NO_CHECK)]
     public function heartbeat(Request $request): Response
     {
-        $auth = (string) $request->headers->get('Authorization', '');
+        $auth = $this->extractToken($request);
         $res  = ApiService::handleHeartbeat($auth, $this->decodeJson($request));
         return new JsonResponse($res['body'], $res['status_code']);
     }
@@ -49,6 +49,38 @@ final class ApiController extends AbstractController
     {
         $res = ApiService::handleVersion();
         return new JsonResponse($res['body'], $res['status_code']);
+    }
+
+    /**
+     * Extrai o token de X-Agent-Token, Authorization ou variáveis Apache/PHP-FPM.
+     */
+    private function extractToken(Request $request): string
+    {
+        $candidates = [
+            $request->headers->get('X-Agent-Token', ''),
+            $request->headers->get('Authorization', ''),
+            $_SERVER['HTTP_X_AGENT_TOKEN'] ?? '',
+            $_SERVER['HTTP_AUTHORIZATION'] ?? '',
+            $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '',
+        ];
+
+        foreach ($candidates as $value) {
+            $trimmed = trim((string) $value);
+            if ($trimmed !== '') {
+                return $trimmed;
+            }
+        }
+
+        if (function_exists('getallheaders')) {
+            foreach (getallheaders() as $key => $value) {
+                $lower = strtolower((string) $key);
+                if (($lower === 'x-agent-token' || $lower === 'authorization') && trim((string) $value) !== '') {
+                    return trim((string) $value);
+                }
+            }
+        }
+
+        return '';
     }
 
     /**

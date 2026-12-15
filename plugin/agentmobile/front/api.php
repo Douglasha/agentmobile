@@ -25,14 +25,16 @@ if (!is_array($payload)) {
 }
 
 $authHeader = '';
-if (!empty($_SERVER['HTTP_AUTHORIZATION'])) {
+if (!empty($_SERVER['HTTP_X_AGENT_TOKEN'])) {
+    $authHeader = (string) $_SERVER['HTTP_X_AGENT_TOKEN'];
+} elseif (!empty($_SERVER['HTTP_AUTHORIZATION'])) {
     $authHeader = (string) $_SERVER['HTTP_AUTHORIZATION'];
 } elseif (!empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
     $authHeader = (string) $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
-} elseif (function_exists('apache_request_headers')) {
-    $headers = apache_request_headers();
-    foreach ($headers as $k => $v) {
-        if (strtolower((string) $k) === 'authorization') {
+} elseif (function_exists('getallheaders')) {
+    foreach (getallheaders() as $k => $v) {
+        $lower = strtolower((string) $k);
+        if (($lower === 'x-agent-token' || $lower === 'authorization') && trim((string) $v) !== '') {
             $authHeader = (string) $v;
             break;
         }
