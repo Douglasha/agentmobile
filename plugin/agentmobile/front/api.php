@@ -42,11 +42,12 @@ if (!empty($_SERVER['HTTP_X_AGENT_TOKEN'])) {
 }
 
 $result = match ($action) {
-    'enroll'    => ApiService::handleEnroll($payload),
-    'inventory' => ApiService::handleInventory($authHeader, $payload),
-    'heartbeat' => ApiService::handleHeartbeat($authHeader, $payload),
-    'version'   => ApiService::handleVersion(),
-    default     => ['status_code' => 404, 'body' => ['error' => 'Ação inválida. Use: enroll, inventory, heartbeat ou version.']],
+    'enroll'     => ApiService::handleEnroll($payload),
+    'inventory'  => ApiService::handleInventory($authHeader, $payload),
+    'heartbeat'  => ApiService::handleHeartbeat($authHeader, $payload),
+    'admin-auth' => ApiService::handleAdminAuth($authHeader, $payload),
+    'version'    => ApiService::handleVersion(),
+    default      => ['status_code' => 404, 'body' => ['error' => 'Ação inválida. Use: enroll, inventory, heartbeat, admin-auth ou version.']],
 };
 
 http_response_code($result['status_code']);

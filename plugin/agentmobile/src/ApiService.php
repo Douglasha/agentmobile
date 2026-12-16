@@ -250,6 +250,89 @@ final class ApiService
     }
 
     /**
+     * Autentica um analista da T.I. usando o login nativo do GLPI (local ou LDAP/AD)
+     * e valida se o usuário possui permissão de gerenciamento/Super-Admin no Agent Mobile.
+     *
+     * @param array<string, mixed>|null $payload
+     * @return array{status_code: int, body: array<string, mixed>}
+     */
+    public static function handleAdminAuth(string $authHeader, ?array $payload): array
+    {
+        $device = self::authenticateDevice($authHeader, $payload);
+        if ($device === null) {
+            return self::error(401, 'Dispositivo não autorizado ou revogado.');
+        }
+
+        if ($payload === null) {
+            return self::error(400, 'Payload JSON inválido.');
+        }
+
+        $username = trim((string) ($payload['username'] ?? ''));
+        $password = (string) ($payload['password'] ?? '');
+
+        if ($username === '' || $password === '') {
+            return self::error(400, 'Informe usuário e senha do GLPI.');
+        }
+
+        $startedTempSession = false;
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            @session_start();
+            $startedTempSession = true;
+        }
+
+        try {
+            $auth = new \Auth();
+            $loggedIn = $auth->login($username, $password, true);
+
+            if (!$loggedIn) {
+                return self::error(401, 'Usuário ou senha inválidos no GLPI.');
+            }
+
+            $userId = 0;
+            if (isset($auth->user) && $auth->user instanceof \User && (int) $auth->user->getID() > 0) {
+                $userId = (int) $auth->user->getID();
+            } elseif (!empty($_SESSION['glpiID'])) {
+                $userId = (int) $_SESSION['glpiID'];
+            }
+
+            if ($userId <= 0) {
+                return self::error(401, 'Não foi possível identificar o usuário autenticado.');
+            }
+
+            if (!Rights::userCanManageById($userId)) {
+                return self::error(403, 'Acesso negado: seu perfil no GLPI não tem permissão de T.I. no Agent Mobile.');
+            }
+
+            $user = new \User();
+            $displayName = $username;
+            if ($user->getFromDB($userId)) {
+                $full = trim(((string) ($user->fields['firstname'] ?? '')) . ' ' . ((string) ($user->fields['realname'] ?? '')));
+                $displayName = $full !== '' ? $full : (string) ($user->fields['name'] ?? $username);
+            }
+
+            return [
+                'status_code' => 200,
+                'body'        => [
+                    'status' => 'authorized',
+                    'user'   => [
+                        'id'    => $userId,
+                        'login' => $username,
+                        'name'  => $displayName,
+                    ],
+                ],
+            ];
+        } catch (\Throwable $e) {
+            error_log('[agentmobile][admin-auth] ' . $e->getMessage());
+            return self::error(500, 'Erro interno ao validar login no GLPI.');
+        } finally {
+            if ($startedTempSession && session_status() === PHP_SESSION_ACTIVE) {
+                $_SESSION = [];
+                @session_destroy();
+            }
+        }
+    }
+
+    /**
      * @return array{status_code: int, body: array<string, mixed>}
      */
     public static function handleVersion(): array

@@ -152,3 +152,9 @@ data class EnrollResult(
     val deviceToken: String,
     val policy: AgentPolicy
 )
+
+data class AdminUser(
+    val id: Int,
+    val login: String,
+    val name: String
+)

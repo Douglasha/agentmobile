@@ -11,24 +11,46 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
+        <!-- Cabeçalho com Ícone Corporativo -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Agent Mobile GLPI"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:textColor="#1E293B" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="16dp">
 
-        <TextView
-            android:id="@+id/tvSubtitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Inventário e rastreabilidade corporativa"
-            android:textSize="13sp"
-            android:textColor="#64748B"
-            android:layout_marginBottom="16dp" />
+            <ImageView
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:src="@drawable/ic_app_logo"
+                android:contentDescription="@string/app_name"
+                android:layout_marginEnd="12dp" />
 
-        <!-- Cartão de Status -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Agent Mobile GLPI"
+                    android:textSize="21sp"
+                    android:textStyle="bold"
+                    android:textColor="#1E293B" />
+
+                <TextView
+                    android:id="@+id/tvSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Inventário e rastreabilidade corporativa"
+                    android:textSize="13sp"
+                    android:textColor="#64748B" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Cartão de Status (sempre visível, seguro para usuário final) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -57,7 +79,98 @@
                 android:text="Aguardando pareamento com o servidor GLPI." />
         </LinearLayout>
 
-        <!-- Seção de Pareamento -->
+        <!-- Tela de Login Restrito T.I. (exibida quando já pareado e bloqueado) -->
+        <LinearLayout
+            android:id="@+id/layoutAdminLogin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="16dp"
+            android:elevation="2dp"
+            android:visibility="gone"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Área Restrita — T.I."
+                android:textStyle="bold"
+                android:textSize="16sp"
+                android:textColor="#1E293B"
+                android:layout_marginBottom="4dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Somente colaboradores da T.I. com permissão no GLPI podem acessar as configurações deste agente."
+                android:textSize="12sp"
+                android:textColor="#64748B"
+                android:layout_marginBottom="12dp" />
+
+            <EditText
+                android:id="@+id/etAdminUser"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Usuário GLPI (ex.: seu login de rede/GLPI)"
+                android:inputType="textNoSuggestions"
+                android:layout_marginBottom="8dp" />
+
+            <EditText
+                android:id="@+id/etAdminPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Senha GLPI"
+                android:inputType="textPassword"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btnAdminLogin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Entrar na Área T.I." />
+
+            <TextView
+                android:id="@+id/tvLoginError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="#DC2626"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Barra de Sessão T.I. Ativa (visível somente quando autenticado) -->
+        <LinearLayout
+            android:id="@+id/layoutAdminBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="#E0F2FE"
+            android:padding="12dp"
+            android:visibility="gone"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:id="@+id/tvAdminSession"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Sessão T.I. ativa"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="#0369A1" />
+
+            <Button
+                android:id="@+id/btnLockAdmin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Bloquear"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Seção de Pareamento (apenas quando ainda não pareado) -->
         <LinearLayout
             android:id="@+id/layoutEnrollment"
             android:layout_width="match_parent"
@@ -106,8 +219,9 @@
                 android:text="Parear Dispositivo" />
         </LinearLayout>
 
-        <!-- Identificadores Manuais (Opcional quando fora do Device Owner) -->
+        <!-- Identificadores Manuais (visível no pareamento ou quando T.I. desbloquear) -->
         <LinearLayout
+            android:id="@+id/layoutIdentifiers"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -127,7 +241,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Em modo Device Owner, IMEI e Serial são automáticos. No modo padrão, informe aqui se desejar."
+                android:text="Informe o Número de Inventário/Patrimônio para vincular a um cadastro já existente no GLPI sem duplicar."
                 android:textSize="12sp"
                 android:textColor="#64748B"
                 android:layout_marginBottom="8dp" />
@@ -136,7 +250,7 @@
                 android:id="@+id/etAssetTag"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Patrimônio (ex.: PAT-00142)"
+                android:hint="Patrimônio / Nº de Inventário (ex.: 0433)"
                 android:inputType="text"
                 android:layout_marginBottom="6dp" />
 
@@ -163,7 +277,7 @@
                 android:text="Salvar Identificadores" />
         </LinearLayout>
 
-        <!-- Ações Operacionais -->
+        <!-- Ações Operacionais (visível somente para T.I. autenticada) -->
         <LinearLayout
             android:id="@+id/layoutActions"
             android:layout_width="match_parent"
@@ -176,7 +290,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Ações &amp; Permissões"
+                android:text="Ações &amp; Permissões (T.I.)"
                 android:textStyle="bold"
                 android:textSize="15sp"
                 android:layout_marginBottom="10dp" />
@@ -200,6 +314,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Conceder Permissão de Localização (GPS)"
+                android:layout_marginBottom="8dp" />
+
+            <Button
+                android:id="@+id/btnBatteryOptimization"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Liberar Bateria em Segundo Plano"
                 android:layout_marginBottom="8dp" />
 
             <Button

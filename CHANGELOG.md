@@ -2,6 +2,19 @@
 
 Todas as alterações relevantes do projeto seguem versionamento semântico (`MAJOR.MINOR.PATCH`).
 
+## [1.2.0] - 2026-12-16
+
+### Plugin GLPI (`plugin/agentmobile`)
+- **Autenticação de T.I. via GLPI/AD (`/api/admin-auth`):** Novo endpoint stateless autenticado pelo token do dispositivo que valida usuário e senha nativamente no GLPI (local ou LDAP/Active Directory) e verifica se o colaborador possui perfil **Super-Admin** ou permissão de **Parear e gerenciar dispositivos** no Agent Mobile (`Rights::userCanManageById()`).
+
+### Aplicativo Android (`android-agent` v1.2.0 / `versionCode 2`)
+- **Tela de Login Restrito para T.I.:** Quando o aparelho já está pareado, qualquer usuário que abrir o app vê apenas o cartão informativo (*Dispositivo Corporativo Gerenciado*) e o formulário de login GLPI. Ações administrativas (desvincular, editar patrimônio/IMEI, sincronizar, permissões) ficam ocultas até a autenticação de um colaborador da T.I. e travam automaticamente ao sair/minimizar o app.
+- **Botão "Liberar Bateria em Segundo Plano":** Solicita ao Android isenção da otimização de bateria (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) para evitar suspensão profunda (Samsung/Xiaomi) e garantir o envio periódico automático em segundo plano.
+- **Novo ícone oficial do aplicativo:** Gerados ícones em todas as densidades (`mipmap-mdpi` até `xxxhdpi`), *Adaptive Icon* (Android 8+) e logo exibido no cabeçalho interno do app.
+- **Confirmação de desvinculação:** Diálogo de confirmação antes de desvincular o dispositivo.
+
+---
+
 ## [1.1.0] - 2026-12-16
 
 ### Plugin GLPI (`plugin/agentmobile`)

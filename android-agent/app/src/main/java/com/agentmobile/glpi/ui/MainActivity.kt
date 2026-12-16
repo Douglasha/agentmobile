@@ -1,9 +1,15 @@
 package com.agentmobile.glpi.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -11,7 +17,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.agentmobile.glpi.BuildConfig
 import com.agentmobile.glpi.R
 import com.agentmobile.glpi.admin.AgentDeviceAdminReceiver
 import com.agentmobile.glpi.collector.AppListCollector
@@ -39,10 +47,24 @@ class MainActivity : AppCompatActivity() {
     private val apiClient = ApiClient()
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    private var adminUnlocked: Boolean = false
+    private var adminDisplayName: String = ""
+    private var keepUnlockedForSystemDialog: Boolean = false
+
+    private lateinit var tvSubtitle: TextView
     private lateinit var tvStatusBadge: TextView
     private lateinit var tvStatusDetails: TextView
+    private lateinit var layoutAdminLogin: LinearLayout
+    private lateinit var layoutAdminBanner: LinearLayout
+    private lateinit var tvAdminSession: TextView
+    private lateinit var etAdminUser: EditText
+    private lateinit var etAdminPassword: EditText
+    private lateinit var btnAdminLogin: Button
+    private lateinit var tvLoginError: TextView
     private lateinit var layoutEnrollment: LinearLayout
+    private lateinit var layoutIdentifiers: LinearLayout
     private lateinit var layoutActions: LinearLayout
+    private lateinit var btnBatteryOptimization: Button
     private lateinit var etServerUrl: EditText
     private lateinit var etToken: EditText
     private lateinit var etAssetTag: EditText
@@ -65,6 +87,7 @@ class MainActivity : AppCompatActivity() {
         if (granted) {
             appendLog("Permissão de localização concedida.")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                keepUnlockedForSystemDialog = true
                 backgroundLocationLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
             }
         } else {
@@ -90,10 +113,20 @@ class MainActivity : AppCompatActivity() {
         prefs = SecurePrefs(this)
         AgentDeviceAdminReceiver.applySelfProtectionIfOwner(this)
 
+        tvSubtitle = findViewById(R.id.tvSubtitle)
         tvStatusBadge = findViewById(R.id.tvStatusBadge)
         tvStatusDetails = findViewById(R.id.tvStatusDetails)
+        layoutAdminLogin = findViewById(R.id.layoutAdminLogin)
+        layoutAdminBanner = findViewById(R.id.layoutAdminBanner)
+        tvAdminSession = findViewById(R.id.tvAdminSession)
+        etAdminUser = findViewById(R.id.etAdminUser)
+        etAdminPassword = findViewById(R.id.etAdminPassword)
+        btnAdminLogin = findViewById(R.id.btnAdminLogin)
+        tvLoginError = findViewById(R.id.tvLoginError)
         layoutEnrollment = findViewById(R.id.layoutEnrollment)
+        layoutIdentifiers = findViewById(R.id.layoutIdentifiers)
         layoutActions = findViewById(R.id.layoutActions)
+        btnBatteryOptimization = findViewById(R.id.btnBatteryOptimization)
         etServerUrl = findViewById(R.id.etServerUrl)
         etToken = findViewById(R.id.etToken)
         etAssetTag = findViewById(R.id.etAssetTag)
@@ -101,12 +134,17 @@ class MainActivity : AppCompatActivity() {
         etSerial = findViewById(R.id.etSerial)
         tvLog = findViewById(R.id.tvLog)
 
+        tvSubtitle.text = "Inventário e rastreabilidade corporativa • v${BuildConfig.VERSION_NAME}"
         etServerUrl.setText(prefs.serverUrl)
         etAssetTag.setText(prefs.manualAssetTag)
         etImei.setText(prefs.manualImei)
         etSerial.setText(prefs.manualSerial)
 
+        btnAdminLogin.setOnClickListener { performAdminLogin() }
+        findViewById<Button>(R.id.btnLockAdmin).setOnClickListener { lockAdminSession() }
+
         findViewById<Button>(R.id.btnScanQr).setOnClickListener {
+            keepUnlockedForSystemDialog = true
             val options = ScanOptions().apply {
                 setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                 setPrompt("Aponte para o QR Code gerado no GLPI")
@@ -121,19 +159,134 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnSyncNow).setOnClickListener { syncInventoryNow() }
         findViewById<Button>(R.id.btnHeartbeatNow).setOnClickListener { sendHeartbeatNow() }
         findViewById<Button>(R.id.btnPermissions).setOnClickListener { requestLocationPermissions() }
-        findViewById<Button>(R.id.btnUnpair).setOnClickListener {
-            WorkScheduler.cancelAll(this)
-            prefs.clearEnrollment()
-            appendLog("Dispositivo desvinculado localmente.")
-            refreshUi()
-        }
+        btnBatteryOptimization.setOnClickListener { requestIgnoreBatteryOptimization() }
+        findViewById<Button>(R.id.btnUnpair).setOnClickListener { confirmUnpair() }
 
         refreshUi()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        keepUnlockedForSystemDialog = false
+        refreshUi()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Trava automaticamente a área da T.I. ao sair/minimizar o aplicativo
+        if (!keepUnlockedForSystemDialog && prefs.isEnrolled() && adminUnlocked) {
+            adminUnlocked = false
+            adminDisplayName = ""
+            etAdminPassword.setText("")
+        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         uiScope.cancel()
+    }
+
+    private fun performAdminLogin() {
+        val username = etAdminUser.text.toString().trim()
+        val password = etAdminPassword.text.toString()
+
+        if (username.isBlank() || password.isBlank()) {
+            showLoginError("Informe usuário e senha do GLPI.")
+            return
+        }
+
+        tvLoginError.visibility = View.GONE
+        btnAdminLogin.isEnabled = false
+        btnAdminLogin.text = "Validando no GLPI..."
+
+        uiScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                apiClient.authenticateAdmin(prefs.serverUrl, prefs.deviceToken, username, password)
+            }
+
+            btnAdminLogin.isEnabled = true
+            btnAdminLogin.text = "Entrar na Área T.I."
+
+            if (result.success && result.data != null) {
+                adminUnlocked = true
+                adminDisplayName = result.data.name.ifBlank { result.data.login }
+                etAdminPassword.setText("")
+                tvLoginError.visibility = View.GONE
+                appendLog("Acesso T.I. liberado para $adminDisplayName.")
+                refreshUi()
+            } else {
+                etAdminPassword.setText("")
+                showLoginError(result.errorMessage ?: "Falha na autenticação.")
+            }
+        }
+    }
+
+    private fun lockAdminSession() {
+        adminUnlocked = false
+        adminDisplayName = ""
+        etAdminPassword.setText("")
+        tvLoginError.visibility = View.GONE
+        refreshUi()
+    }
+
+    private fun showLoginError(message: String) {
+        tvLoginError.text = message
+        tvLoginError.visibility = View.VISIBLE
+    }
+
+    private fun confirmUnpair() {
+        AlertDialog.Builder(this)
+            .setTitle("Desvincular dispositivo?")
+            .setMessage("O aparelho deixará de enviar inventário e GPS para o GLPI até ser pareado novamente com um novo QR Code.")
+            .setPositiveButton("Desvincular") { _, _ ->
+                WorkScheduler.cancelAll(this)
+                prefs.clearEnrollment()
+                adminUnlocked = false
+                adminDisplayName = ""
+                appendLog("Dispositivo desvinculado localmente pela T.I.")
+                refreshUi()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun isIgnoringBatteryOptimizations(): Boolean {
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return false
+        return pm.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    @SuppressLint("BatteryLife")
+    private fun requestIgnoreBatteryOptimization() {
+        if (isIgnoringBatteryOptimizations()) {
+            Toast.makeText(this, "Execução em segundo plano já está liberada!", Toast.LENGTH_SHORT).show()
+            appendLog("Bateria em segundo plano já está sem restrições.")
+            refreshUi()
+            return
+        }
+
+        keepUnlockedForSystemDialog = true
+        val directIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+            data = Uri.parse("package:$packageName")
+        }
+
+        val launched = runCatching {
+            startActivity(directIntent)
+            true
+        }.getOrDefault(false)
+
+        if (!launched) {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }.onFailure {
+                keepUnlockedForSystemDialog = false
+                Toast.makeText(
+                    this,
+                    "Abra Configurações -> Aplicativos -> Agent Mobile -> Bateria -> Sem restrições.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        appendLog("Solicitada liberação de bateria em segundo plano.")
     }
 
     private fun applyQrPayload(raw: String) {
@@ -167,7 +320,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun performEnrollment() {
-        // Permite colar o JSON completo do QR Code diretamente no campo Token
         val rawTokenInput = etToken.text.toString().trim()
         if (rawTokenInput.startsWith("{")) {
             applyQrPayload(rawTokenInput)
@@ -201,6 +353,10 @@ class MainActivity : AppCompatActivity() {
                 prefs.phoneId = result.data.phoneId
                 prefs.applyPolicy(result.data.policy)
                 etToken.setText("")
+
+                // Mantém desbloqueado nesta abertura inicial para o técnico finalizar permissões (GPS/Bateria)
+                adminUnlocked = true
+                adminDisplayName = "Setup Inicial"
 
                 WorkScheduler.scheduleAll(this@MainActivity, prefs, replaceExisting = true)
                 appendLog("Pareado com sucesso! Ativo Phone #${result.data.phoneId} vinculado.")
@@ -278,6 +434,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestLocationPermissions() {
+        keepUnlockedForSystemDialog = true
         locationPermissionLauncher.launch(
             arrayOf(
                 Manifest.permission.ACCESS_FINE_LOCATION,
@@ -290,30 +447,78 @@ class MainActivity : AppCompatActivity() {
         val enrolled = prefs.isEnrolled()
         val isOwner = AgentDeviceAdminReceiver.isDeviceOwner(this)
         val hasGpsPerm = LocationCollector(this).hasLocationPermission()
+        val batteryFree = isIgnoringBatteryOptimizations()
 
-        layoutEnrollment.visibility = if (enrolled) View.GONE else View.VISIBLE
-        layoutActions.visibility = if (enrolled) View.VISIBLE else View.GONE
+        if (!enrolled) {
+            // Ainda não pareado: exibe tela de setup/QR Code (já protegida pelo token temporário do GLPI)
+            layoutEnrollment.visibility = View.VISIBLE
+            layoutIdentifiers.visibility = View.VISIBLE
+            layoutAdminLogin.visibility = View.GONE
+            layoutAdminBanner.visibility = View.GONE
+            layoutActions.visibility = View.GONE
+            tvLog.visibility = View.VISIBLE
 
-        if (enrolled) {
-            tvStatusBadge.text = "STATUS: PAREADO E ATIVO"
-            tvStatusBadge.setTextColor(Color.parseColor("#16A34A"))
-            tvStatusDetails.text = buildString {
-                appendLine("Servidor: ${prefs.serverUrl}")
-                appendLine("UUID: ${prefs.getOrCreateDeviceUuid()}")
-                appendLine("Modo: ${if (isOwner) "Device Owner (IMEI/Serial auto)" else "Padrão"}")
-                appendLine("GPS Política/Permissão: ${if (prefs.gpsEnabled) "Ativo" else "Desativado"} / ${if (hasGpsPerm) "Concedida" else "Pendente"}")
-                appendLine("Intervalos: Inv ${prefs.syncIntervalMinutes}m | HB ${prefs.heartbeatIntervalMinutes}m")
-                appendLine("Último Inventário: ${prefs.lastInventoryAt.ifBlank { "-" }}")
-                append("Último Heartbeat: ${prefs.lastHeartbeatAt.ifBlank { "-" }}")
-            }
-        } else {
             tvStatusBadge.text = "STATUS: NÃO PAREADO"
             tvStatusBadge.setTextColor(Color.parseColor("#DC2626"))
             tvStatusDetails.text = buildString {
                 appendLine("UUID local: ${prefs.getOrCreateDeviceUuid()}")
                 appendLine("Modo: ${if (isOwner) "Device Owner" else "Padrão"}")
-                append("Gere um QR Code no GLPI (Ferramentas -> Agent Mobile) para vincular este aparelho.")
+                append("Gere um QR Code no GLPI (Agent Mobile) para vincular este aparelho.")
             }
+            return
+        }
+
+        if (!adminUnlocked) {
+            // Pareado e BLOQUEADO: tela limpa para o colaborador comum (sem ações destrutivas)
+            layoutEnrollment.visibility = View.GONE
+            layoutIdentifiers.visibility = View.GONE
+            layoutAdminBanner.visibility = View.GONE
+            layoutActions.visibility = View.GONE
+            tvLog.visibility = View.GONE
+            layoutAdminLogin.visibility = View.VISIBLE
+
+            tvStatusBadge.text = "DISPOSITIVO CORPORATIVO GERENCIADO"
+            tvStatusBadge.setTextColor(Color.parseColor("#16A34A"))
+            tvStatusDetails.text = buildString {
+                if (prefs.manualAssetTag.isNotBlank()) {
+                    appendLine("Patrimônio: ${prefs.manualAssetTag}")
+                }
+                appendLine("Último Inventário: ${prefs.lastInventoryAt.ifBlank { "-" }}")
+                appendLine("Último Contato: ${prefs.lastHeartbeatAt.ifBlank { "-" }}")
+                append("Este equipamento possui inventário e rastreabilidade corporativa ativos.")
+            }
+            return
+        }
+
+        // Pareado e DESBLOQUEADO (Analista T.I. autenticado)
+        layoutEnrollment.visibility = View.GONE
+        layoutAdminLogin.visibility = View.GONE
+        layoutAdminBanner.visibility = View.VISIBLE
+        layoutIdentifiers.visibility = View.VISIBLE
+        layoutActions.visibility = View.VISIBLE
+        tvLog.visibility = View.VISIBLE
+
+        tvAdminSession.text = "Sessão T.I.: ${adminDisplayName.ifBlank { "Autenticado" }}"
+        btnBatteryOptimization.text = if (batteryFree) {
+            "Bateria em Segundo Plano: Liberada ✓"
+        } else {
+            "Liberar Bateria em Segundo Plano"
+        }
+        btnBatteryOptimization.setBackgroundColor(
+            Color.parseColor(if (batteryFree) "#15803D" else "#206BC4")
+        )
+
+        tvStatusBadge.text = "STATUS: PAREADO E ATIVO"
+        tvStatusBadge.setTextColor(Color.parseColor("#16A34A"))
+        tvStatusDetails.text = buildString {
+            appendLine("Servidor: ${prefs.serverUrl}")
+            appendLine("UUID: ${prefs.getOrCreateDeviceUuid()}")
+            appendLine("Modo: ${if (isOwner) "Device Owner (IMEI/Serial auto)" else "Padrão"}")
+            appendLine("GPS Política/Permissão: ${if (prefs.gpsEnabled) "Ativo" else "Desativado"} / ${if (hasGpsPerm) "Concedida" else "Pendente"}")
+            appendLine("Bateria 2º Plano: ${if (batteryFree) "Sem restrições ✓" else "Restrita (recomendado liberar)"}")
+            appendLine("Intervalos: Inv ${prefs.syncIntervalMinutes}m | HB ${prefs.heartbeatIntervalMinutes}m")
+            appendLine("Último Inventário: ${prefs.lastInventoryAt.ifBlank { "-" }}")
+            append("Último Heartbeat: ${prefs.lastHeartbeatAt.ifBlank { "-" }}")
         }
     }
 

@@ -43,6 +43,15 @@ final class ApiController extends AbstractController
         return new JsonResponse($res['body'], $res['status_code']);
     }
 
+    #[Route('/api/admin-auth', name: 'agentmobile_api_admin_auth', methods: ['POST'])]
+    #[SecurityStrategy(Firewall::STRATEGY_NO_CHECK)]
+    public function adminAuth(Request $request): Response
+    {
+        $auth = $this->extractToken($request);
+        $res  = ApiService::handleAdminAuth($auth, $this->decodeJson($request));
+        return new JsonResponse($res['body'], $res['status_code']);
+    }
+
     #[Route('/api/version', name: 'agentmobile_api_version', methods: ['GET'])]
     #[SecurityStrategy(Firewall::STRATEGY_NO_CHECK)]
     public function version(): Response

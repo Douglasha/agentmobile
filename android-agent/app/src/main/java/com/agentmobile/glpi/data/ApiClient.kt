@@ -64,6 +64,27 @@ class ApiClient {
         }
     }
 
+    fun authenticateAdmin(
+        serverBaseUrl: String,
+        deviceToken: String,
+        username: String,
+        password: String
+    ): ApiResult<AdminUser> {
+        val jsonBody = JSONObject().apply {
+            put("username", username)
+            put("password", password)
+        }.toString()
+
+        return postWithFallback(serverBaseUrl, "admin-auth", deviceToken, jsonBody) { json ->
+            val userObj = json.optJSONObject("user")
+            AdminUser(
+                id = userObj?.optInt("id", 0) ?: 0,
+                login = userObj?.optString("login", username).orEmpty(),
+                name = userObj?.optString("name", username).orEmpty()
+            )
+        }
+    }
+
     /**
      * Tenta a rota Symfony do GLPI 11 (/plugins/agentmobile/api/<action>);
      * se receber 404 (ex.: cache ainda não atualizado ou GLPI 10), tenta automaticamente
