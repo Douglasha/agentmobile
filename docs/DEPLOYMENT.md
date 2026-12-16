@@ -36,13 +36,24 @@ Em **Agent Mobile → Configurações**, defina:
 
 ### Como gerar o APK
 1. Abra a pasta `android-agent/` no **Android Studio** (ele fará o sync automático do Gradle).
-2. Ou via linha de comando (com Gradle Wrapper gerado ou Gradle 8.7+ instalado):
-   ```bash
-   cd android-agent
-   gradle assembleDebug
-   ```
-   O APK será gerado em: `android-agent/app/build/outputs/apk/debug/app-debug.apk`.
-3. Para produção, gere uma keystore corporativa e compile com `assembleRelease` (assinado).
+2. **Para testes / homologação (permite HTTP):**
+   - Menu **`≡ → Build → Generate App Bundles or APKs → Generate APKs`**.
+   - O APK será gerado em: `android-agent/app/build/outputs/apk/debug/app-debug.apk`.
+3. **Para produção (APK `Release` assinado — exige HTTPS):**
+   - No Android Studio: **`≡ → Build → Generate Signed App Bundle or APK → APK`**.
+   - Na primeira vez, clique em **Create new...** para gerar a keystore corporativa (`.jks`) — **guarde esse arquivo e a senha em local seguro** (você precisará da mesma chave para todas as atualizações futuras do APK!).
+   - Selecione o build variant **`release`** e clique em **Create**.
+   - O APK pronto para produção ficará em: `android-agent/app/build/outputs/apk/release/app-release.apk`.
+   - *(Opcional via CLI)* Copie `android-agent/keystore.properties.example` para `android-agent/keystore.properties`, preencha os dados da keystore e execute `.\gradlew.bat assembleRelease`.
+   - Publique o `app-release.apk` em um link interno (HTTPS) e informe a URL em **Agent Mobile → Configurações → URL de Download do APK** para liberar o botão **Baixar Agente / QR Code** no painel.
+
+---
+
+## Parte 2.5: Ativar Alertas Automáticos de Inatividade no GLPI
+
+1. Em **Agent Mobile → Configurações**, marque **Abrir chamado automático quando um dispositivo ultrapassar o limite de inatividade** e escolha o **Grupo Técnico** (ex.: T.I.) e a **Categoria ITIL** (opcional).
+2. No GLPI, acesse **Configurar → Ações automáticas** e localize **`CheckInactiveDevices`**.
+3. Garanta que o status esteja como **Agendado** (modo CLI recomendado se o cron do servidor GLPI já estiver configurado, ou GLPI para testes). Você pode clicar em **Executar** manualmente para testar.
 
 ---
 

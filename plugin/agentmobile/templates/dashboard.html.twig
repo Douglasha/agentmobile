@@ -216,11 +216,27 @@
 
     {# Tabela de Dispositivos #}
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title mb-0">Dispositivos Corporativos Monitorados</h3>
-            <button type="button" class="btn btn-sm btn-outline-secondary js-agentmobile-refresh" title="Atualizar lista de dispositivos">
-                <i class="ti ti-refresh me-1"></i> Atualizar lista
-            </button>
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h3 class="card-title mb-0">
+                Dispositivos Corporativos Monitorados
+                <span class="badge bg-secondary-lt ms-1" id="agentmobile-table-count">{{ devices|length }}</span>
+            </h3>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <input type="search" id="agentmobile-filter-search" class="form-control form-control-sm" style="width: 240px;" placeholder="Buscar ativo, usuário, patrimônio, IP...">
+                <select id="agentmobile-filter-status" class="form-select form-select-sm" style="width: 145px;">
+                    <option value="">Todos os status</option>
+                    <option value="online">Online</option>
+                    <option value="warning">Atenção</option>
+                    <option value="offline">Inativos</option>
+                    <option value="revoked">Revogados</option>
+                </select>
+                <a href="{{ root_doc }}/plugins/agentmobile/front/export_csv.php" class="btn btn-sm btn-outline-success" title="Exportar lista completa em CSV (Excel)">
+                    <i class="ti ti-file-spreadsheet me-1"></i> Exportar CSV
+                </a>
+                <button type="button" class="btn btn-sm btn-outline-secondary js-agentmobile-refresh" title="Atualizar lista de dispositivos">
+                    <i class="ti ti-refresh me-1"></i> Atualizar lista
+                </button>
+            </div>
         </div>
         <div class="table-responsive">
             <table class="table table-vcenter card-table table-hover">
@@ -239,7 +255,7 @@
                 </thead>
                 <tbody id="agentmobile-devices-tbody">
                     {% for d in devices %}
-                        <tr>
+                        <tr data-status="{{ d.computed_status }}" data-search="{{ (d.phone_name ~ ' ' ~ d.device_name ~ ' ' ~ d.manufacturer ~ ' ' ~ d.model ~ ' ' ~ d.user_display ~ ' ' ~ d.asset_tag ~ ' ' ~ d.phone_asset_tag ~ ' ' ~ d.imei ~ ' ' ~ d.serial_number ~ ' ' ~ d.ip_address ~ ' ' ~ d.wifi_ssid)|lower }}">
                             <td>
                                 {% if d.computed_status == 'online' %}
                                     <span class="badge bg-success text-white">Online</span>
@@ -609,7 +625,13 @@
                    </form>`
                 : '';
 
-            return `<tr>
+            const searchBlob = [
+                d.phone_name, d.device_name, d.manufacturer, d.model,
+                d.user_display, d.asset_tag, d.phone_asset_tag,
+                d.imei, d.serial_number, d.ip_address, d.wifi_ssid
+            ].filter(Boolean).join(' ').toLowerCase();
+
+            return `<tr data-status="${escapeHtml(d.computed_status || 'offline')}" data-search="${escapeHtml(searchBlob)}">
                 <td>${statusBadge}${ownerBadge}</td>
                 <td>${nameHtml}<div class="small text-muted">${escapeHtml((d.manufacturer || '') + ' ' + (d.model || ''))}</div></td>
                 <td>${escapeHtml(d.user_display || '-')}</td>
@@ -621,7 +643,40 @@
                 <td class="text-end">${actionHtml}</td>
             </tr>`;
         }).join('');
+        applyTableFilters();
     }
+
+    function applyTableFilters() {
+        const searchInput = document.getElementById('agentmobile-filter-search');
+        const statusSelect = document.getElementById('agentmobile-filter-status');
+        const tbody = document.getElementById('agentmobile-devices-tbody');
+        const countBadge = document.getElementById('agentmobile-table-count');
+        if (!tbody) return;
+
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        const st = statusSelect ? statusSelect.value : '';
+        const rows = tbody.querySelectorAll('tr[data-status]');
+        let visible = 0;
+
+        rows.forEach((tr) => {
+            const rowSt = tr.getAttribute('data-status') || '';
+            const rowText = tr.getAttribute('data-search') || '';
+            const okSt = !st || rowSt === st;
+            const okQ = !q || rowText.includes(q);
+            const show = okSt && okQ;
+            tr.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+
+        if (countBadge) {
+            countBadge.textContent = String(visible);
+        }
+    }
+
+    const searchInputEl = document.getElementById('agentmobile-filter-search');
+    const statusSelectEl = document.getElementById('agentmobile-filter-status');
+    if (searchInputEl) searchInputEl.addEventListener('input', applyTableFilters);
+    if (statusSelectEl) statusSelectEl.addEventListener('change', applyTableFilters);
 
     function renderActiveTokens(tokens) {
         const wrapper = document.getElementById('agentmobile-tokens-wrapper');

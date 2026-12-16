@@ -2,12 +2,18 @@
 
 namespace GlpiPlugin\Agentmobile;
 
+use IPAddress;
 use Item_OperatingSystem;
+use Item_SoftwareVersion;
 use Manufacturer;
+use NetworkName;
+use NetworkPort;
 use OperatingSystem;
 use OperatingSystemVersion;
 use Phone;
 use PhoneModel;
+use Software;
+use SoftwareVersion;
 
 final class InventoryMapper
 {
@@ -138,6 +144,28 @@ final class InventoryMapper
         $osVersion = self::cleanNullable($payload['os_version'] ?? null);
         if ($phoneId > 0 && $osVersion !== null) {
             self::syncOperatingSystem($phoneId, $targetEntity, 'Android', $osVersion);
+        }
+
+        // Espelha IP atual na aba nativa "Portas de rede" e na coluna "Conectividade - IP" do Phone
+        $ipAddress = self::cleanNullable($payload['ip_address'] ?? null);
+        if ($phoneId > 0 && $ipAddress !== null && PluginConfig::getBool('mirror_native_network', true)) {
+            self::syncNativeNetwork(
+                $phoneId,
+                $targetEntity,
+                $ipAddress,
+                self::cleanNullable($payload['network_type'] ?? null),
+                self::cleanNullable($payload['wifi_ssid'] ?? null)
+            );
+        }
+
+        // Espelha aplicativos instalados na aba nativa "Softwares" do Phone
+        if (
+            $phoneId > 0
+            && isset($payload['apps'])
+            && is_array($payload['apps'])
+            && PluginConfig::getBool('mirror_native_software', true)
+        ) {
+            self::syncNativeSoftwares($phoneId, $targetEntity, $payload['apps']);
         }
 
         return $phoneId;
@@ -326,6 +354,291 @@ final class InventoryMapper
 
         if (count($update) > 1) {
             $phone->update($update);
+        }
+    }
+
+    /**
+     * Espelha os aplicativos instalados do Android na aba nativa "Softwares" do ativo Phone.
+     * Mantém intocados softwares adicionados manualmente (is_dynamic = 0).
+     *
+     * @param array<int, array<string, mixed>> $apps
+     */
+    public static function syncNativeSoftwares(int $phoneId, int $entitiesId, array $apps): void
+    {
+        global $DB;
+
+        if ($phoneId <= 0 || !class_exists(Software::class) || !class_exists(SoftwareVersion::class) || !class_exists(Item_SoftwareVersion::class)) {
+            return;
+        }
+
+        try {
+            $activeVersionIds = [];
+
+            foreach ($apps as $app) {
+                if (!is_array($app)) {
+                    continue;
+                }
+
+                $appName = trim((string) ($app['app_name'] ?? $app['package_name'] ?? ''));
+                if ($appName === '') {
+                    continue;
+                }
+                $appName     = substr($appName, 0, 255);
+                $versionName = trim((string) ($app['version_name'] ?? ''));
+                $versionName = $versionName !== '' ? substr($versionName, 0, 255) : 'N/A';
+
+                // 1. Localiza ou cria o Software
+                $software   = new Software();
+                $softwareId = 0;
+                $swIter     = $DB->request([
+                    'SELECT' => ['id'],
+                    'FROM'   => 'glpi_softwares',
+                    'WHERE'  => [
+                        'name'        => $appName,
+                        'is_deleted'  => 0,
+                        'is_template' => 0,
+                    ],
+                    'ORDER'  => ['id ASC'],
+                    'LIMIT'  => 1,
+                ]);
+                if (count($swIter) > 0) {
+                    $softwareId = (int) $swIter->current()['id'];
+                } else {
+                    $added = $software->add([
+                        'name'         => $appName,
+                        'entities_id'  => $entitiesId,
+                        'is_recursive' => 1,
+                    ]);
+                    $softwareId = is_int($added) ? $added : (int) $added;
+                }
+
+                if ($softwareId <= 0) {
+                    continue;
+                }
+
+                // 2. Localiza ou cria a SoftwareVersion
+                $swVersion = new SoftwareVersion();
+                $versionId = 0;
+                $verIter   = $DB->request([
+                    'SELECT' => ['id'],
+                    'FROM'   => 'glpi_softwareversions',
+                    'WHERE'  => [
+                        'softwares_id' => $softwareId,
+                        'name'         => $versionName,
+                    ],
+                    'ORDER'  => ['id ASC'],
+                    'LIMIT'  => 1,
+                ]);
+                if (count($verIter) > 0) {
+                    $versionId = (int) $verIter->current()['id'];
+                } else {
+                    $addedVer = $swVersion->add([
+                        'softwares_id' => $softwareId,
+                        'name'         => $versionName,
+                        'entities_id'  => $entitiesId,
+                        'is_recursive' => 1,
+                    ]);
+                    $versionId = is_int($addedVer) ? $addedVer : (int) $addedVer;
+                }
+
+                if ($versionId <= 0) {
+                    continue;
+                }
+
+                $activeVersionIds[$versionId] = true;
+
+                // 3. Vincula ao Phone se ainda não estiver vinculado
+                $linkIter = $DB->request([
+                    'SELECT' => ['id', 'is_deleted'],
+                    'FROM'   => 'glpi_items_softwareversions',
+                    'WHERE'  => [
+                        'itemtype'            => Phone::class,
+                        'items_id'            => $phoneId,
+                        'softwareversions_id' => $versionId,
+                    ],
+                    'LIMIT'  => 1,
+                ]);
+
+                $itemSw = new Item_SoftwareVersion();
+                if (count($linkIter) === 0) {
+                    $itemSw->add([
+                        'itemtype'            => Phone::class,
+                        'items_id'            => $phoneId,
+                        'softwareversions_id' => $versionId,
+                        'entities_id'         => $entitiesId,
+                        'is_dynamic'          => 1,
+                    ]);
+                } else {
+                    $existing = $linkIter->current();
+                    if (!empty($existing['is_deleted'])) {
+                        $itemSw->update([
+                            'id'         => (int) $existing['id'],
+                            'is_deleted' => 0,
+                            'is_dynamic' => 1,
+                        ]);
+                    }
+                }
+            }
+
+            // Remove vínculos dinâmicos antigos de apps desinstalados (preserva manuais com is_dynamic = 0)
+            $existingDynamic = $DB->request([
+                'SELECT' => ['id', 'softwareversions_id'],
+                'FROM'   => 'glpi_items_softwareversions',
+                'WHERE'  => [
+                    'itemtype'   => Phone::class,
+                    'items_id'   => $phoneId,
+                    'is_dynamic' => 1,
+                    'is_deleted' => 0,
+                ],
+            ]);
+
+            $itemSw = new Item_SoftwareVersion();
+            foreach ($existingDynamic as $row) {
+                $verId = (int) $row['softwareversions_id'];
+                if (!isset($activeVersionIds[$verId])) {
+                    $itemSw->delete(['id' => (int) $row['id']], true);
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log('[agentmobile][syncNativeSoftwares] ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Espelha o endereço IP atual na aba nativa "Portas de rede" e coluna "Conectividade - IP" do Phone.
+     */
+    public static function syncNativeNetwork(
+        int $phoneId,
+        int $entitiesId,
+        string $ipAddress,
+        ?string $networkType = null,
+        ?string $wifiSsid = null
+    ): void {
+        global $DB;
+
+        if (
+            $phoneId <= 0
+            || filter_var($ipAddress, FILTER_VALIDATE_IP) === false
+            || !class_exists(NetworkPort::class)
+            || !class_exists(NetworkName::class)
+            || !class_exists(IPAddress::class)
+        ) {
+            return;
+        }
+
+        try {
+            $portLabel = strtoupper((string) $networkType) === 'WIFI'
+                ? ('Wi-Fi' . ($wifiSsid ? ' (' . $wifiSsid . ')' : ''))
+                : ($networkType ?: 'Mobile');
+            $portLabel = substr($portLabel, 0, 255);
+
+            // 1. Localiza ou cria NetworkPort dinâmico para este Phone
+            $portIter = $DB->request([
+                'SELECT' => ['id'],
+                'FROM'   => 'glpi_networkports',
+                'WHERE'  => [
+                    'itemtype'   => Phone::class,
+                    'items_id'   => $phoneId,
+                    'is_dynamic' => 1,
+                    'is_deleted' => 0,
+                ],
+                'ORDER'  => ['id ASC'],
+                'LIMIT'  => 1,
+            ]);
+
+            $networkPort = new NetworkPort();
+            if (count($portIter) > 0) {
+                $portId = (int) $portIter->current()['id'];
+                $networkPort->update([
+                    'id'   => $portId,
+                    'name' => $portLabel,
+                ]);
+            } else {
+                $addedPort = $networkPort->add([
+                    'itemtype'           => Phone::class,
+                    'items_id'           => $phoneId,
+                    'entities_id'        => $entitiesId,
+                    'logical_number'     => 0,
+                    'name'               => $portLabel,
+                    'instantiation_type' => 'NetworkPortWifi',
+                    'is_dynamic'         => 1,
+                ]);
+                $portId = is_int($addedPort) ? $addedPort : (int) $addedPort;
+            }
+
+            if ($portId <= 0) {
+                return;
+            }
+
+            // 2. Localiza ou cria NetworkName associado à porta
+            $nameIter = $DB->request([
+                'SELECT' => ['id'],
+                'FROM'   => 'glpi_networknames',
+                'WHERE'  => [
+                    'itemtype'   => NetworkPort::class,
+                    'items_id'   => $portId,
+                    'is_deleted' => 0,
+                ],
+                'ORDER'  => ['id ASC'],
+                'LIMIT'  => 1,
+            ]);
+
+            $networkName = new NetworkName();
+            if (count($nameIter) > 0) {
+                $networkNameId = (int) $nameIter->current()['id'];
+            } else {
+                $addedName = $networkName->add([
+                    'itemtype'    => NetworkPort::class,
+                    'items_id'    => $portId,
+                    'entities_id' => $entitiesId,
+                    'name'        => 'agentmobile-iface',
+                    'is_dynamic'  => 1,
+                ]);
+                $networkNameId = is_int($addedName) ? $addedName : (int) $addedName;
+            }
+
+            if ($networkNameId <= 0) {
+                return;
+            }
+
+            // 3. Atualiza ou cria IPAddress vinculado ao NetworkName (preenche "Conectividade - IP" no Phone)
+            $ipIter = $DB->request([
+                'SELECT' => ['id', 'name'],
+                'FROM'   => 'glpi_ipaddresses',
+                'WHERE'  => [
+                    'itemtype'   => NetworkName::class,
+                    'items_id'   => $networkNameId,
+                    'is_deleted' => 0,
+                ],
+                'ORDER'  => ['id ASC'],
+                'LIMIT'  => 1,
+            ]);
+
+            $ipObj = new IPAddress();
+            if (count($ipIter) > 0) {
+                $existingIp = $ipIter->current();
+                if ((string) $existingIp['name'] !== $ipAddress) {
+                    $ipObj->update([
+                        'id'           => (int) $existingIp['id'],
+                        'name'         => $ipAddress,
+                        'mainitemtype' => Phone::class,
+                        'mainitems_id' => $phoneId,
+                        'is_dynamic'   => 1,
+                    ]);
+                }
+            } else {
+                $ipObj->add([
+                    'itemtype'     => NetworkName::class,
+                    'items_id'     => $networkNameId,
+                    'entities_id'  => $entitiesId,
+                    'mainitemtype' => Phone::class,
+                    'mainitems_id' => $phoneId,
+                    'name'         => $ipAddress,
+                    'is_dynamic'   => 1,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            error_log('[agentmobile][syncNativeNetwork] ' . $e->getMessage());
         }
     }
 

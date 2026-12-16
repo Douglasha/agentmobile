@@ -2,6 +2,21 @@
 
 Todas as alterações relevantes do projeto seguem versionamento semântico (`MAJOR.MINOR.PATCH`).
 
+## [1.3.0] - 2026-12-16
+
+### Plugin GLPI (`plugin/agentmobile`)
+- **Espelhamento na aba nativa `Softwares` do `Phone`:** Os aplicativos instalados coletados pelo agente passam a ser sincronizados automaticamente com `Software`, `SoftwareVersion` e `Item_SoftwareVersion` (`is_dynamic = 1`), removendo apps desinstalados e preservando softwares adicionados manualmente (`is_dynamic = 0`).
+- **Espelhamento na aba nativa `Portas de rede` e coluna `Conectividade - IP`:** Atualiza automaticamente `NetworkPort`, `NetworkName` e `IPAddress` no `Phone` a cada inventário e heartbeat, preenchendo a coluna de IP na listagem nativa de Telefones do GLPI.
+- **Alerta automático de inatividade (`CronTask` `CheckInactiveDevices`):** Nova ação automática em **Configurar → Ações automáticas** que abre chamado (com grupo técnico e categoria ITIL configuráveis + vínculo ao `Phone`) quando um dispositivo ultrapassa o limite sem contato, sem duplicar chamados (anti-spam) e adicionando acompanhamento automático quando o aparelho volta online.
+- **Busca, filtro por status e Exportação CSV no painel:** Filtro instantâneo na tabela de dispositivos (nome, patrimônio, usuário, IMEI, IP) + botão **Exportar CSV** (`front/export_csv.php`, UTF-8 com BOM compatível com Excel).
+- **Migração incremental:** Adiciona coluna `last_inactivity_ticket_id` na tabela `glpi_plugin_agentmobile_devices` e registra a `CronTask` automaticamente ao atualizar o plugin.
+
+### Aplicativo Android (`android-agent` v1.3.0 / `versionCode 3`)
+- **Separação Debug vs. Release:** Build `release` agora exige **HTTPS** (`src/release/res/xml/network_security_config.xml`) enquanto o build `debug` continua permitindo HTTP para servidores internos de homologação.
+- **Suporte à assinatura corporativa (`keystore.properties`):** Configuração pronta em `app/build.gradle.kts` + modelo `keystore.properties.example` para geração de APK `Release` assinado.
+
+---
+
 ## [1.2.0] - 2026-12-16
 
 ### Plugin GLPI (`plugin/agentmobile`)

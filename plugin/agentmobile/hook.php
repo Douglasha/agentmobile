@@ -1,5 +1,6 @@
 <?php
 
+use GlpiPlugin\Agentmobile\AlertTask;
 use GlpiPlugin\Agentmobile\Device;
 use GlpiPlugin\Agentmobile\PluginConfig;
 use GlpiPlugin\Agentmobile\Profile as AgentmobileProfile;
@@ -69,6 +70,7 @@ function plugin_agentmobile_install(): bool
                 `last_location_at` DATETIME DEFAULT NULL,
                 `last_heartbeat_at` DATETIME DEFAULT NULL,
                 `last_inventory_at` DATETIME DEFAULT NULL,
+                `last_inactivity_ticket_id` INT {$keySign} DEFAULT NULL,
                 `is_revoked` TINYINT(1) NOT NULL DEFAULT 0,
                 `date_creation` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                 `date_mod` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -116,6 +118,29 @@ function plugin_agentmobile_install(): bool
         if (!$DB->tableExists($table)) {
             $DB->doQuery($sql);
         }
+    }
+
+    // Migração incremental (1.2.0 -> 1.3.0): coluna de controle anti-spam de chamados de inatividade
+    if (
+        $DB->tableExists('glpi_plugin_agentmobile_devices')
+        && !$DB->fieldExists('glpi_plugin_agentmobile_devices', 'last_inactivity_ticket_id')
+    ) {
+        $DB->doQuery(
+            "ALTER TABLE `glpi_plugin_agentmobile_devices` ADD COLUMN `last_inactivity_ticket_id` INT {$keySign} DEFAULT NULL AFTER `last_inventory_at`"
+        );
+    }
+
+    // Registra ação automática nativa do GLPI (Configurar -> Ações automáticas -> CheckInactiveDevices)
+    if (class_exists(CronTask::class)) {
+        CronTask::register(
+            AlertTask::class,
+            'CheckInactiveDevices',
+            defined('HOUR_TIMESTAMP') ? HOUR_TIMESTAMP : 3600,
+            [
+                'comment' => 'Verifica dispositivos móveis inativos no Agent Mobile e abre chamados de alerta.',
+                'mode'    => CronTask::MODE_EXTERNAL,
+            ]
+        );
     }
 
     // Configurações nativas GLPI (mesmo padrão do smartfilters)

@@ -2,12 +2,13 @@
 
 use Glpi\Http\Firewall;
 use Glpi\Http\SessionManager;
+use GlpiPlugin\Agentmobile\AlertTask;
 use GlpiPlugin\Agentmobile\Device;
 use GlpiPlugin\Agentmobile\Menu;
 use GlpiPlugin\Agentmobile\Profile as AgentmobileProfile;
 use GlpiPlugin\Agentmobile\Rights;
 
-define('PLUGIN_AGENTMOBILE_VERSION', '1.2.0');
+define('PLUGIN_AGENTMOBILE_VERSION', '1.3.0');
 define('PLUGIN_AGENTMOBILE_MIN_GLPI_VERSION', '10.0.0');
 define('PLUGIN_AGENTMOBILE_MAX_GLPI_VERSION', '12.99.99');
 
@@ -41,6 +42,8 @@ function plugin_init_agentmobile(): void
     Plugin::registerClass(Device::class, [
         'addtabon' => Phone::class,
     ]);
+
+    Plugin::registerClass(AlertTask::class);
 
     $PLUGIN_HOOKS['item_purge']['agentmobile'] = [
         Phone::class => 'plugin_agentmobile_item_purge',

@@ -235,6 +235,20 @@ final class ApiService
 
         $DB->update(Device::TABLE, $update, ['id' => $deviceId]);
 
+        if (
+            !empty($device['phones_id'])
+            && !empty($update['ip_address'])
+            && PluginConfig::getBool('mirror_native_network', true)
+        ) {
+            InventoryMapper::syncNativeNetwork(
+                (int) $device['phones_id'],
+                (int) ($device['entities_id'] ?? 0),
+                (string) $update['ip_address'],
+                $update['network_type'] ?? ($device['network_type'] ?? null),
+                $update['wifi_ssid'] ?? ($device['wifi_ssid'] ?? null)
+            );
+        }
+
         if (random_int(1, 20) === 1) {
             LocationLog::pruneOld();
         }

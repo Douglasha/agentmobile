@@ -13,7 +13,8 @@
             <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token }}">
 
             <div class="card-body">
-                <div class="row g-3">
+                <h4 class="mb-3"><i class="ti ti-clock me-1"></i> Sincronização &amp; Geolocalização</h4>
+                <div class="row g-3 mb-4">
                     <div class="col-md-4">
                         <label class="form-label">Intervalo de Inventário Completo (minutos)</label>
                         <input type="number" name="sync_interval_minutes" class="form-control" min="15" value="{{ config.sync_interval_minutes }}">
@@ -58,12 +59,78 @@
                             </label>
                         </div>
                     </div>
+                </div>
 
-                    <hr class="my-2">
+                <hr>
+                <h4 class="mb-3"><i class="ti ti-database-import me-1"></i> Espelhamento nas Abas Nativas do Telefone (GLPI)</h4>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="mirror_native_software" name="mirror_native_software" value="1" {{ config.mirror_native_software ? 'checked' : '' }}>
+                            <label class="form-check-label fw-bold" for="mirror_native_software">
+                                Espelhar aplicativos na aba nativa "Softwares"
+                            </label>
+                        </div>
+                        <small class="text-muted">
+                            Mantém sincronizados os aplicativos instalados na aba Softwares do ativo Telefone (sem remover softwares manuais).
+                        </small>
+                    </div>
 
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="mirror_native_network" name="mirror_native_network" value="1" {{ config.mirror_native_network ? 'checked' : '' }}>
+                            <label class="form-check-label fw-bold" for="mirror_native_network">
+                                Espelhar IP na aba nativa "Portas de rede" e coluna "Conectividade - IP"
+                            </label>
+                        </div>
+                        <small class="text-muted">
+                            Atualiza automaticamente o IP atual do dispositivo na listagem de Telefones do GLPI.
+                        </small>
+                    </div>
+                </div>
+
+                <hr>
+                <h4 class="mb-3"><i class="ti ti-bell-ringing me-1"></i> Alerta Automático de Inatividade (Ação Automática)</h4>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="inactivity_ticket_enabled" name="inactivity_ticket_enabled" value="1" {{ config.inactivity_ticket_enabled ? 'checked' : '' }}>
+                            <label class="form-check-label fw-bold" for="inactivity_ticket_enabled">
+                                Abrir chamado automático quando um dispositivo ultrapassar o limite de inatividade
+                            </label>
+                        </div>
+                        <small class="text-muted">
+                            Executado pela ação automática <code>CheckInactiveDevices</code> (em <strong>Configurar → Ações automáticas</strong>). Abre apenas 1 chamado por episódio e registra acompanhamento automático quando o aparelho volta online.
+                        </small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Grupo Técnico Responsável (opcional)</label>
+                        <select name="inactivity_ticket_group_id" class="form-select">
+                            <option value="0">-- Nenhum grupo padrão --</option>
+                            {% for g in groups_options %}
+                                <option value="{{ g.id }}" {{ config.inactivity_ticket_group_id == g.id ? 'selected' : '' }}>{{ g.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Categoria ITIL do Chamado (opcional)</label>
+                        <select name="inactivity_ticket_category_id" class="form-select">
+                            <option value="0">-- Nenhuma categoria padrão --</option>
+                            {% for c in categories_options %}
+                                <option value="{{ c.id }}" {{ config.inactivity_ticket_category_id == c.id ? 'selected' : '' }}>{{ c.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <hr>
+                <h4 class="mb-3"><i class="ti ti-brand-android me-1"></i> Distribuição do APK</h4>
+                <div class="row g-3">
                     <div class="col-md-4">
                         <label class="form-label">Última Versão do APK</label>
-                        <input type="text" name="latest_apk_version" class="form-control" value="{{ config.latest_apk_version }}" placeholder="1.0.0">
+                        <input type="text" name="latest_apk_version" class="form-control" value="{{ config.latest_apk_version }}" placeholder="1.3.0">
                     </div>
 
                     <div class="col-md-8">
