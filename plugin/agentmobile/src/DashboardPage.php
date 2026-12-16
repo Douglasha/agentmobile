@@ -32,6 +32,7 @@ final class DashboardPage
             'alert_hours'        => $alertHours,
             'latest_apk_version' => PluginConfig::getString('latest_apk_version', '1.0.0'),
             'latest_apk_url'     => trim(PluginConfig::getString('latest_apk_url', '')),
+            'plugin_version'     => defined('PLUGIN_AGENTMOBILE_VERSION') ? PLUGIN_AGENTMOBILE_VERSION : '1.1.0',
             'can_manage'         => Rights::canManage(),
             'can_configure'      => Rights::canConfigure(),
             'csrf_token'         => Session::getNewCSRFToken(),
