@@ -9,7 +9,11 @@
                 Inventário nativo em <strong>Telefones (Phone)</strong> + rastreabilidade de ativos e GPS via OpenStreetMap (custo zero)
             </small>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <span id="agentmobile-last-refresh" class="small text-muted d-none d-sm-inline"></span>
+            <button type="button" class="btn btn-outline-primary js-agentmobile-refresh" title="Atualizar KPIs, mapa, tokens e lista sem recarregar a página">
+                <i class="ti ti-refresh me-1"></i> Atualizar
+            </button>
             {% if can_configure %}
                 <a href="{{ root_doc }}/plugins/agentmobile/front/config.form.php" class="btn btn-outline-secondary">
                     <i class="ti ti-settings me-1"></i> Configurações
@@ -24,7 +28,7 @@
             <div class="card card-sm">
                 <div class="card-body">
                     <div class="text-muted small">Total Pareados</div>
-                    <div class="h2 mb-0">{{ stats.total }}</div>
+                    <div class="h2 mb-0" id="agentmobile-kpi-total">{{ stats.total }}</div>
                 </div>
             </div>
         </div>
@@ -32,7 +36,7 @@
             <div class="card card-sm border-success">
                 <div class="card-body">
                     <div class="text-success small">Online</div>
-                    <div class="h2 mb-0 text-success">{{ stats.online }}</div>
+                    <div class="h2 mb-0 text-success" id="agentmobile-kpi-online">{{ stats.online }}</div>
                 </div>
             </div>
         </div>
@@ -40,7 +44,7 @@
             <div class="card card-sm border-warning">
                 <div class="card-body">
                     <div class="text-warning small">Atenção</div>
-                    <div class="h2 mb-0 text-warning">{{ stats.warning }}</div>
+                    <div class="h2 mb-0 text-warning" id="agentmobile-kpi-warning">{{ stats.warning }}</div>
                 </div>
             </div>
         </div>
@@ -48,7 +52,7 @@
             <div class="card card-sm border-danger">
                 <div class="card-body">
                     <div class="text-danger small">Inativos (&gt; {{ alert_hours }}h)</div>
-                    <div class="h2 mb-0 text-danger">{{ stats.offline }}</div>
+                    <div class="h2 mb-0 text-danger" id="agentmobile-kpi-offline">{{ stats.offline }}</div>
                 </div>
             </div>
         </div>
@@ -56,7 +60,7 @@
             <div class="card card-sm">
                 <div class="card-body">
                     <div class="text-muted small">Com GPS</div>
-                    <div class="h2 mb-0">{{ stats.with_gps }}</div>
+                    <div class="h2 mb-0" id="agentmobile-kpi-gps">{{ stats.with_gps }}</div>
                 </div>
             </div>
         </div>
@@ -64,7 +68,7 @@
             <div class="card card-sm">
                 <div class="card-body">
                     <div class="text-muted small">Device Owner</div>
-                    <div class="h2 mb-0">{{ stats.device_owner }}</div>
+                    <div class="h2 mb-0" id="agentmobile-kpi-owner">{{ stats.device_owner }}</div>
                 </div>
             </div>
         </div>
@@ -116,7 +120,7 @@
                     <div id="agentmobile-fleet-map" style="height: 390px; width: 100%; background: #f3f5f8;"></div>
                 </div>
                 <div class="card-footer small text-muted">
-                    Exibindo {{ map_markers|length }} dispositivo(s) com coordenadas registradas.
+                    Exibindo <span id="agentmobile-map-count">{{ map_markers|length }}</span> dispositivo(s) com coordenadas registradas.
                     Marcadores: <span class="text-success fw-bold">Verde</span> = Online,
                     <span class="text-warning fw-bold">Amarelo</span> = Atenção,
                     <span class="text-danger fw-bold">Vermelho</span> = Inativo.
@@ -160,7 +164,7 @@
 
                             <div class="mb-3">
                                 <label class="form-label">Patrimônio / Tag (opcional)</label>
-                                <input type="text" name="asset_tag" class="form-control" placeholder="Ex.: PAT-00142">
+                                <input type="text" name="asset_tag" class="form-control" placeholder="Ex.: 0433 ou PAT-00142">
                             </div>
 
                             <div class="mb-3">
@@ -172,11 +176,19 @@
                                 <i class="ti ti-qrcode me-1"></i> Gerar Token / QR Code
                             </button>
                         </form>
+                    {% else %}
+                        <p class="text-muted mb-2">Você precisa da permissão <em>Parear e gerenciar dispositivos</em> no seu Perfil para gerar tokens.</p>
+                    {% endif %}
 
-                        {% if active_tokens|length > 0 %}
+                    <button type="button" id="agentmobile-btn-apk-modal" class="btn btn-outline-primary w-100 mt-2">
+                        <i class="ti ti-download me-1"></i> Baixar Agente / QR Code
+                    </button>
+
+                    {% if can_manage %}
+                        <div id="agentmobile-tokens-wrapper" class="{{ active_tokens|length == 0 ? 'd-none' : '' }}">
                             <hr>
-                            <div class="small fw-bold mb-2">Tokens Pendentes ({{ active_tokens|length }})</div>
-                            <ul class="list-group list-group-flush small">
+                            <div class="small fw-bold mb-2">Tokens Pendentes (<span id="agentmobile-tokens-count">{{ active_tokens|length }}</span>)</div>
+                            <ul id="agentmobile-tokens-list" class="list-group list-group-flush small">
                                 {% for tok in active_tokens %}
                                     <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
                                         <div>
@@ -194,9 +206,7 @@
                                     </li>
                                 {% endfor %}
                             </ul>
-                        {% endif %}
-                    {% else %}
-                        <p class="text-muted mb-0">Você precisa da permissão <em>Parear e gerenciar dispositivos</em> no seu Perfil para gerar tokens.</p>
+                        </div>
                     {% endif %}
                 </div>
             </div>
@@ -205,8 +215,11 @@
 
     {# Tabela de Dispositivos #}
     <div class="card">
-        <div class="card-header">
+        <div class="card-header d-flex justify-content-between align-items-center">
             <h3 class="card-title mb-0">Dispositivos Corporativos Monitorados</h3>
+            <button type="button" class="btn btn-sm btn-outline-secondary js-agentmobile-refresh" title="Atualizar lista de dispositivos">
+                <i class="ti ti-refresh me-1"></i> Atualizar lista
+            </button>
         </div>
         <div class="table-responsive">
             <table class="table table-vcenter card-table table-hover">
@@ -223,7 +236,7 @@
                         <th class="text-end">Ações</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="agentmobile-devices-tbody">
                     {% for d in devices %}
                         <tr>
                             <td>
@@ -311,11 +324,74 @@
     </div>
 </div>
 
+{# Modal: Baixar Agente APK / QR Code #}
+<div class="modal fade" id="agentmobile-apk-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="ti ti-brand-android me-1"></i>
+                    Baixar Agent Mobile APK
+                    {% if latest_apk_version %}
+                        <span class="badge bg-blue-lt ms-1">v{{ latest_apk_version }}</span>
+                    {% endif %}
+                </h5>
+                <button type="button" class="btn-close js-agentmobile-close-modal" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body text-center">
+                {% if latest_apk_url %}
+                    <p class="text-muted small mb-3">
+                        Aponte a câmera do celular/tablet Android para o QR Code abaixo para baixar o instalador do agente:
+                    </p>
+                    <div id="agentmobile-apk-qr-box" class="bg-white p-3 rounded border d-inline-block mb-3"></div>
+                    <div class="input-group input-group-sm mb-3">
+                        <input type="text" id="agentmobile-apk-url-input" class="form-control font-monospace" readonly value="{{ latest_apk_url }}">
+                        <button type="button" id="agentmobile-copy-apk-url" class="btn btn-outline-secondary">
+                            <i class="ti ti-copy me-1"></i> Copiar
+                        </button>
+                    </div>
+                    <a href="{{ latest_apk_url }}" target="_blank" rel="noopener" class="btn btn-primary w-100">
+                        <i class="ti ti-download me-1"></i> Baixar APK diretamente
+                    </a>
+                {% else %}
+                    <div class="alert alert-warning text-start mb-3">
+                        <strong>Link do APK ainda não configurado.</strong><br>
+                        Informe a URL de download do arquivo <code>.apk</code> nas configurações do plugin para exibir o QR Code de instalação aqui.
+                    </div>
+                    {% if can_configure %}
+                        <a href="{{ root_doc }}/plugins/agentmobile/front/config.form.php" class="btn btn-primary">
+                            <i class="ti ti-settings me-1"></i> Configurar link do APK
+                        </a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes agentmobile-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+.agentmobile-spinning {
+    display: inline-block;
+    animation: agentmobile-spin 0.8s linear infinite;
+}
+</style>
+
 <script>
 (function () {
-    const markers = {{ map_markers|json_encode|raw }};
+    const initialMarkers = {{ map_markers|json_encode|raw }};
     const qrPayload = {{ (generated_pairing ? generated_pairing.qr_payload : null)|json_encode|raw }};
+    const apkUrl = {{ latest_apk_url|json_encode|raw }};
     const rootDoc = {{ root_doc|json_encode|raw }};
+    const canManage = {{ can_manage ? 'true' : 'false' }};
+    const csrfToken = {{ csrf_token|json_encode|raw }};
+
+    let fleetMap = null;
+    let markersLayer = null;
+    let apkQrRendered = false;
 
     function loadScript(src, onload) {
         const s = document.createElement('script');
@@ -331,8 +407,27 @@
         document.head.appendChild(l);
     }
 
+    function ensureQrLib(callback) {
+        if (typeof QRCode !== 'undefined') {
+            callback();
+            return;
+        }
+        loadScript('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js', callback);
+    }
+
+    function escapeHtml(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    // 1. QR Code de Pareamento (quando recém-gerado)
     if (qrPayload && document.getElementById('agentmobile-qr-box')) {
-        const renderQr = () => {
+        ensureQrLib(() => {
             if (typeof QRCode !== 'undefined') {
                 new QRCode(document.getElementById('agentmobile-qr-box'), {
                     text: qrPayload,
@@ -341,26 +436,76 @@
                     correctLevel: QRCode.CorrectLevel.M
                 });
             }
+        });
+    }
+
+    // 2. Modal de Download do APK + QR Code
+    const apkBtn = document.getElementById('agentmobile-btn-apk-modal');
+    const apkModalEl = document.getElementById('agentmobile-apk-modal');
+    if (apkBtn && apkModalEl) {
+        let bsModal = null;
+
+        const openApkModal = () => {
+            if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                bsModal = bsModal || new bootstrap.Modal(apkModalEl);
+                bsModal.show();
+            } else {
+                apkModalEl.classList.add('show');
+                apkModalEl.style.display = 'block';
+                apkModalEl.style.background = 'rgba(0,0,0,0.45)';
+            }
+
+            if (apkUrl && !apkQrRendered && document.getElementById('agentmobile-apk-qr-box')) {
+                ensureQrLib(() => {
+                    if (typeof QRCode !== 'undefined' && !apkQrRendered) {
+                        new QRCode(document.getElementById('agentmobile-apk-qr-box'), {
+                            text: apkUrl,
+                            width: 210,
+                            height: 210,
+                            correctLevel: QRCode.CorrectLevel.M
+                        });
+                        apkQrRendered = true;
+                    }
+                });
+            }
         };
-        if (typeof QRCode === 'undefined') {
-            loadScript('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js', renderQr);
-        } else {
-            renderQr();
+
+        apkBtn.addEventListener('click', openApkModal);
+
+        apkModalEl.querySelectorAll('.js-agentmobile-close-modal').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (bsModal) {
+                    bsModal.hide();
+                } else {
+                    apkModalEl.classList.remove('show');
+                    apkModalEl.style.display = 'none';
+                }
+            });
+        });
+
+        const copyBtn = document.getElementById('agentmobile-copy-apk-url');
+        const urlInput = document.getElementById('agentmobile-apk-url-input');
+        if (copyBtn && urlInput) {
+            copyBtn.addEventListener('click', () => {
+                urlInput.select();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(urlInput.value);
+                } else {
+                    document.execCommand('copy');
+                }
+                const orig = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<i class="ti ti-check me-1"></i> Copiado!';
+                setTimeout(() => { copyBtn.innerHTML = orig; }, 1800);
+            });
         }
     }
 
-    function initFleetMap() {
-        const container = document.getElementById('agentmobile-fleet-map');
-        if (!container || typeof L === 'undefined') {
+    // 3. Mapa Leaflet + OpenStreetMap (atualizável dinamicamente)
+    function renderFleetMarkers(markers, fitView) {
+        if (!fleetMap || !markersLayer || typeof L === 'undefined') {
             return;
         }
-
-        const map = L.map(container).setView([-14.2350, -51.9253], 4);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
-
+        markersLayer.clearLayers();
         const colors = { online: '#2fb344', warning: '#f76707', offline: '#d63939' };
         const bounds = [];
 
@@ -373,19 +518,40 @@
                 weight: 2,
                 opacity: 1,
                 fillOpacity: 0.9
-            }).addTo(map);
+            }).addTo(markersLayer);
 
             const link = m.phone_id ? `<br><a href="${rootDoc}/front/phone.form.php?id=${m.phone_id}">Abrir ativo no GLPI</a>` : '';
-            const bat = m.battery !== null ? `<br>Bateria: ${m.battery}%` : '';
-            marker.bindPopup(`<strong>${m.name}</strong><br>Usuário: ${m.user}${bat}<br>GPS: ${m.location_at}${link}`);
+            const bat = m.battery !== null && m.battery !== undefined ? `<br>Bateria: ${m.battery}%` : '';
+            marker.bindPopup(`<strong>${escapeHtml(m.name)}</strong><br>Usuário: ${escapeHtml(m.user)}${bat}<br>GPS: ${escapeHtml(m.location_at)}${link}`);
             bounds.push([m.lat, m.lng]);
         });
 
-        if (bounds.length === 1) {
-            map.setView(bounds[0], 15);
-        } else if (bounds.length > 1) {
-            map.fitBounds(bounds, { padding: [30, 30] });
+        const countEl = document.getElementById('agentmobile-map-count');
+        if (countEl) {
+            countEl.textContent = String(markers.length);
         }
+
+        if (fitView && bounds.length === 1) {
+            fleetMap.setView(bounds[0], 15);
+        } else if (fitView && bounds.length > 1) {
+            fleetMap.fitBounds(bounds, { padding: [30, 30] });
+        }
+    }
+
+    function initFleetMap() {
+        const container = document.getElementById('agentmobile-fleet-map');
+        if (!container || typeof L === 'undefined') {
+            return;
+        }
+
+        fleetMap = L.map(container).setView([-14.2350, -51.9253], 4);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(fleetMap);
+
+        markersLayer = L.layerGroup().addTo(fleetMap);
+        renderFleetMarkers(initialMarkers, true);
     }
 
     if (typeof L === 'undefined') {
@@ -394,5 +560,154 @@
     } else {
         initFleetMap();
     }
+
+    // 4. Refresh AJAX sem recarregar a página inteira (preserva QR Code aberto)
+    function renderDevicesTable(devices) {
+        const tbody = document.getElementById('agentmobile-devices-tbody');
+        if (!tbody) return;
+
+        if (!devices || devices.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Nenhum dispositivo mobile pareado ainda. Gere um QR Code acima para começar.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = devices.map((d) => {
+            let statusBadge = '<span class="badge bg-danger text-white">Inativo</span>';
+            if (d.computed_status === 'online') {
+                statusBadge = '<span class="badge bg-success text-white">Online</span>';
+            } else if (d.computed_status === 'warning') {
+                statusBadge = '<span class="badge bg-warning text-dark">Atenção</span>';
+            } else if (d.computed_status === 'revoked') {
+                statusBadge = '<span class="badge bg-secondary text-white">Revogado</span>';
+            }
+            const ownerBadge = Number(d.is_device_owner) === 1
+                ? '<div><span class="badge bg-azure-lt mt-1">Device Owner</span></div>'
+                : '';
+
+            const displayName = d.phone_name || d.device_name || (d.phones_id ? ('Phone #' + d.phones_id) : (d.model || d.device_uuid));
+            const nameHtml = d.phones_id
+                ? `<a href="${rootDoc}/front/phone.form.php?id=${Number(d.phones_id)}" class="fw-bold">${escapeHtml(displayName)}</a>`
+                : `<span class="fw-bold">${escapeHtml(displayName)}</span>`;
+
+            const assetTag = d.asset_tag || d.phone_asset_tag || '-';
+            const imeiOrSerial = d.imei || d.serial_number || 'Não informado';
+            const batteryHtml = d.battery_level !== null && d.battery_level !== undefined
+                ? `${escapeHtml(d.battery_level)}% ${Number(d.is_charging) === 1 ? '⚡' : ''}`
+                : '-';
+
+            const gpsHtml = d.last_latitude !== null && d.last_longitude !== null
+                ? `<a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(d.last_latitude)}&mlon=${encodeURIComponent(d.last_longitude)}#map=16/${encodeURIComponent(d.last_latitude)}/${encodeURIComponent(d.last_longitude)}" target="_blank" rel="noopener">${escapeHtml(d.last_latitude)}, ${escapeHtml(d.last_longitude)}</a><div class="text-muted">${escapeHtml(d.last_location_at || '')}</div>`
+                : '<span class="text-muted">Sem GPS</span>';
+
+            const actionHtml = (canManage && Number(d.is_revoked) !== 1)
+                ? `<form method="post" action="${rootDoc}/plugins/agentmobile/front/action.php" class="d-inline" onsubmit="return confirm('Revogar o acesso deste dispositivo? Ele precisará ser pareado novamente.');">
+                       <input type="hidden" name="_glpi_csrf_token" value="${escapeHtml(csrfToken)}">
+                       <input type="hidden" name="action" value="revoke_device">
+                       <input type="hidden" name="device_id" value="${Number(d.id)}">
+                       <button type="submit" class="btn btn-sm btn-outline-danger" title="Revogar token">Revogar</button>
+                   </form>`
+                : '';
+
+            return `<tr>
+                <td>${statusBadge}${ownerBadge}</td>
+                <td>${nameHtml}<div class="small text-muted">${escapeHtml((d.manufacturer || '') + ' ' + (d.model || ''))}</div></td>
+                <td>${escapeHtml(d.user_display || '-')}</td>
+                <td><div>${escapeHtml(assetTag)}</div><div class="small text-muted font-monospace">${escapeHtml(imeiOrSerial)}</div></td>
+                <td><div>Android ${escapeHtml(d.os_version || '?')}</div><div class="small text-muted">APK v${escapeHtml(d.agent_version || '?')}</div></td>
+                <td><div>${batteryHtml}</div><div class="small text-muted">${escapeHtml((d.network_type || '') + ' ' + (d.ip_address || ''))}</div></td>
+                <td class="small"><div>HB: ${escapeHtml(d.last_heartbeat_at || '-')}</div><div class="text-muted">Inv: ${escapeHtml(d.last_inventory_at || '-')}</div></td>
+                <td class="small">${gpsHtml}</td>
+                <td class="text-end">${actionHtml}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function renderActiveTokens(tokens) {
+        const wrapper = document.getElementById('agentmobile-tokens-wrapper');
+        const list = document.getElementById('agentmobile-tokens-list');
+        const count = document.getElementById('agentmobile-tokens-count');
+        if (!wrapper || !list || !count) return;
+
+        count.textContent = String(tokens.length);
+        if (tokens.length === 0) {
+            wrapper.classList.add('d-none');
+            list.innerHTML = '';
+            return;
+        }
+
+        wrapper.classList.remove('d-none');
+        list.innerHTML = tokens.map((tok) => `
+            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <div>
+                    <code>${escapeHtml(tok.token_hint)}</code>
+                    <div class="text-muted">Expira: ${escapeHtml(tok.expires_at)}</div>
+                </div>
+                <form method="post" action="${rootDoc}/plugins/agentmobile/front/action.php">
+                    <input type="hidden" name="_glpi_csrf_token" value="${escapeHtml(csrfToken)}">
+                    <input type="hidden" name="action" value="revoke_token">
+                    <input type="hidden" name="token_id" value="${Number(tok.id)}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Revogar token">
+                        <i class="ti ti-trash"></i>
+                    </button>
+                </form>
+            </li>
+        `).join('');
+    }
+
+    async function refreshDashboard() {
+        const buttons = document.querySelectorAll('.js-agentmobile-refresh');
+        buttons.forEach((b) => {
+            b.disabled = true;
+            const icon = b.querySelector('.ti-refresh');
+            if (icon) icon.classList.add('agentmobile-spinning');
+        });
+
+        try {
+            const resp = await fetch(`${rootDoc}/plugins/agentmobile/front/dashboard_data.php`, {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!resp.ok) {
+                throw new Error('HTTP ' + resp.status);
+            }
+            const data = await resp.json();
+
+            const mapIds = {
+                total: 'agentmobile-kpi-total',
+                online: 'agentmobile-kpi-online',
+                warning: 'agentmobile-kpi-warning',
+                offline: 'agentmobile-kpi-offline',
+                with_gps: 'agentmobile-kpi-gps',
+                device_owner: 'agentmobile-kpi-owner'
+            };
+            Object.entries(mapIds).forEach(([key, elId]) => {
+                const el = document.getElementById(elId);
+                if (el && data.stats && data.stats[key] !== undefined) {
+                    el.textContent = String(data.stats[key]);
+                }
+            });
+
+            renderDevicesTable(data.devices || []);
+            renderActiveTokens(data.active_tokens || []);
+            renderFleetMarkers(data.map_markers || [], (data.map_markers || []).length > 0);
+
+            const tsEl = document.getElementById('agentmobile-last-refresh');
+            if (tsEl && data.updated_at) {
+                tsEl.textContent = 'Atualizado às ' + data.updated_at;
+            }
+        } catch (err) {
+            window.location.reload();
+        } finally {
+            buttons.forEach((b) => {
+                b.disabled = false;
+                const icon = b.querySelector('.ti-refresh');
+                if (icon) icon.classList.remove('agentmobile-spinning');
+            });
+        }
+    }
+
+    document.querySelectorAll('.js-agentmobile-refresh').forEach((btn) => {
+        btn.addEventListener('click', refreshDashboard);
+    });
 })();
 </script>

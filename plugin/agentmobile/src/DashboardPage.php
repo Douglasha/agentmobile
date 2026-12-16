@@ -11,10 +11,48 @@ final class DashboardPage
     {
         global $CFG_GLPI;
 
-        $rootDoc      = (string) ($CFG_GLPI['root_doc'] ?? '');
+        $rootDoc    = (string) ($CFG_GLPI['root_doc'] ?? '');
+        $snapshot   = self::collectSnapshot();
+        $alertHours = PluginConfig::getInt('inactivity_alert_hours', 48);
+
+        $generatedPairing = $_SESSION['plugin_agentmobile_last_token'] ?? null;
+        unset($_SESSION['plugin_agentmobile_last_token']);
+
+        TemplateRenderer::getInstance()->display('@agentmobile/dashboard.html.twig', [
+            'title'              => 'Agent Mobile — Rastreabilidade & Inventário',
+            'root_doc'           => $rootDoc,
+            'stats'              => $snapshot['stats'],
+            'devices'            => $snapshot['devices'],
+            'map_markers'        => $snapshot['map_markers'],
+            'active_tokens'      => $snapshot['active_tokens'],
+            'generated_pairing'  => $generatedPairing,
+            'phones_options'     => self::listPhonesForSelect(),
+            'users_options'      => self::listUsersForSelect(),
+            'gps_enabled'        => PluginConfig::getBool('gps_enabled', true),
+            'alert_hours'        => $alertHours,
+            'latest_apk_version' => PluginConfig::getString('latest_apk_version', '1.0.0'),
+            'latest_apk_url'     => trim(PluginConfig::getString('latest_apk_url', '')),
+            'can_manage'         => Rights::canManage(),
+            'can_configure'      => Rights::canConfigure(),
+            'csrf_token'         => Session::getNewCSRFToken(),
+        ]);
+    }
+
+    /**
+     * Coleta snapshot atualizado para renderização inicial e refresh AJAX do painel.
+     *
+     * @return array{
+     *     stats: array<string, int>,
+     *     devices: array<int, array<string, mixed>>,
+     *     map_markers: array<int, array<string, mixed>>,
+     *     active_tokens: array<int, array<string, mixed>>,
+     *     updated_at: string
+     * }
+     */
+    public static function collectSnapshot(): array
+    {
         $devices      = Device::listAllWithPhoneDetails();
         $activeTokens = EnrollmentToken::listActive(15);
-        $alertHours   = PluginConfig::getInt('inactivity_alert_hours', 48);
 
         $stats = [
             'total'        => count($devices),
@@ -52,25 +90,13 @@ final class DashboardPage
             }
         }
 
-        $generatedPairing = $_SESSION['plugin_agentmobile_last_token'] ?? null;
-        unset($_SESSION['plugin_agentmobile_last_token']);
-
-        TemplateRenderer::getInstance()->display('@agentmobile/dashboard.html.twig', [
-            'title'             => 'Agent Mobile — Rastreabilidade & Inventário',
-            'root_doc'          => $rootDoc,
-            'stats'             => $stats,
-            'devices'           => $devices,
-            'map_markers'       => $mapMarkers,
-            'active_tokens'     => $activeTokens,
-            'generated_pairing' => $generatedPairing,
-            'phones_options'    => self::listPhonesForSelect(),
-            'users_options'     => self::listUsersForSelect(),
-            'gps_enabled'       => PluginConfig::getBool('gps_enabled', true),
-            'alert_hours'       => $alertHours,
-            'can_manage'        => Rights::canManage(),
-            'can_configure'     => Rights::canConfigure(),
-            'csrf_token'        => Session::getNewCSRFToken(),
-        ]);
+        return [
+            'stats'         => $stats,
+            'devices'       => $devices,
+            'map_markers'   => $mapMarkers,
+            'active_tokens' => $activeTokens,
+            'updated_at'    => date('H:i:s'),
+        ];
     }
 
     public static function detectServerBaseUrl(): string
