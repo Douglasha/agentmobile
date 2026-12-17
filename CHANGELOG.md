@@ -2,6 +2,14 @@
 
 Todas as alterações relevantes do projeto seguem versionamento semântico (`MAJOR.MINOR.PATCH`).
 
+## [1.3.1] - 2026-12-17
+
+### Plugin GLPI (`plugin/agentmobile`)
+- **URL Pública / Externa configurável (`public_server_url`):** Novo campo em **Configurações** para definir explicitamente o endereço externo HTTPS do GLPI (ex.: `https://glpi.unimed256.coop.br`) usado nos QR Codes de pareamento, evitando que o QR Code herde o IP interno da rede local e garantindo comunicação via 4G/5G.
+- **Indicador de URL no card de Pareamento:** Exibe qual URL será gravada no QR Code e alerta quando estiver em `http://` (lembrando de configurar `https://` para produção/APK Release).
+
+---
+
 ## [1.3.0] - 2026-12-16
 
 ### Plugin GLPI (`plugin/agentmobile`)

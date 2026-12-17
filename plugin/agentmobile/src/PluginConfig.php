@@ -12,6 +12,7 @@ final class PluginConfig
     public static function defaults(): array
     {
         return [
+            'public_server_url'             => '',
             'sync_interval_minutes'         => 360,
             'heartbeat_interval_minutes'    => 60,
             'inactivity_alert_hours'        => 48,
@@ -60,6 +61,7 @@ final class PluginConfig
     public static function save(array $input): void
     {
         Config::setConfigurationValues(self::CONTEXT, [
+            'public_server_url'             => rtrim(trim((string) ($input['public_server_url'] ?? '')), '/'),
             'sync_interval_minutes'         => self::bounded($input['sync_interval_minutes'] ?? 360, 15, 10080),
             'heartbeat_interval_minutes'    => self::bounded($input['heartbeat_interval_minutes'] ?? 60, 15, 1440),
             'inactivity_alert_hours'        => self::bounded($input['inactivity_alert_hours'] ?? 48, 1, 720),

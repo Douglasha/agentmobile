@@ -8,7 +8,7 @@ use GlpiPlugin\Agentmobile\Menu;
 use GlpiPlugin\Agentmobile\Profile as AgentmobileProfile;
 use GlpiPlugin\Agentmobile\Rights;
 
-define('PLUGIN_AGENTMOBILE_VERSION', '1.3.0');
+define('PLUGIN_AGENTMOBILE_VERSION', '1.3.1');
 define('PLUGIN_AGENTMOBILE_MIN_GLPI_VERSION', '10.0.0');
 define('PLUGIN_AGENTMOBILE_MAX_GLPI_VERSION', '12.99.99');
 

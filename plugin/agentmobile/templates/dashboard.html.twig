@@ -138,6 +138,18 @@
                     </h3>
                 </div>
                 <div class="card-body">
+                    <div class="small mb-3 p-2 rounded bg-light border">
+                        <div class="text-muted">URL usada nos QR Codes:</div>
+                        <div class="font-monospace text-truncate fw-bold" title="{{ effective_base_url }}">{{ effective_base_url }}</div>
+                        {% if effective_base_url starts with 'http://' and can_configure %}
+                            <div class="text-warning mt-1">
+                                <i class="ti ti-alert-triangle me-1"></i>
+                                URL em <code>http://</code>. Para produção (4G/5G e APK Release), defina o endereço <code>https://</code> em
+                                <a href="{{ root_doc }}/plugins/agentmobile/front/config.form.php">Configurações</a>.
+                            </div>
+                        {% endif %}
+                    </div>
+
                     {% if can_manage %}
                         <form method="post" action="{{ root_doc }}/plugins/agentmobile/front/action.php">
                             <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token }}">

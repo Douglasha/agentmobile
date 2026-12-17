@@ -13,6 +13,19 @@
             <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token }}">
 
             <div class="card-body">
+                <h4 class="mb-3"><i class="ti ti-world me-1"></i> Endereço Público do GLPI (Produção / 4G / 5G)</h4>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-12">
+                        <label class="form-label">URL Pública / Externa do GLPI para o Agente (HTTPS)</label>
+                        <input type="url" name="public_server_url" class="form-control font-monospace" value="{{ config.public_server_url }}" placeholder="https://glpi.unimed256.coop.br">
+                        <small class="text-muted">
+                            Endereço gravado no <strong>QR Code de Pareamento</strong> para que os celulares consigam sincronizar tanto no Wi-Fi quanto em 4G/5G externo.
+                            Obrigatório usar <code>https://</code> com o APK de produção (<em>Release</em>). Deixe em branco para detectar automaticamente a URL atual do GLPI.
+                        </small>
+                    </div>
+                </div>
+
+                <hr>
                 <h4 class="mb-3"><i class="ti ti-clock me-1"></i> Sincronização &amp; Geolocalização</h4>
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
