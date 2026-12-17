@@ -8,6 +8,10 @@ Todas as alterações relevantes do projeto seguem versionamento semântico (`MA
 - **URL Pública / Externa configurável (`public_server_url`):** Novo campo em **Configurações** para definir explicitamente o endereço externo HTTPS do GLPI (ex.: `https://glpi.unimed256.coop.br`) usado nos QR Codes de pareamento, evitando que o QR Code herde o IP interno da rede local e garantindo comunicação via 4G/5G.
 - **Indicador de URL no card de Pareamento:** Exibe qual URL será gravada no QR Code e alerta quando estiver em `http://` (lembrando de configurar `https://` para produção/APK Release).
 
+### Aplicativo Android (`android-agent` v1.3.1 / `versionCode 4`)
+- **Endpoint universal como rota primária:** `ApiClient` agora envia primeiro para `/plugins/agentmobile/front/api.php?action=<action>` (100% imune a cache de rotas Symfony no GLPI 11/Nginx) com fallback automático para `/plugins/agentmobile/api/<action>`.
+- **Correção do build Release no JDK 25:** `lint { checkReleaseBuilds = false }` em `app/build.gradle.kts`.
+
 ---
 
 ## [1.3.0] - 2026-12-16

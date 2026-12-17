@@ -86,9 +86,9 @@ class ApiClient {
     }
 
     /**
-     * Tenta a rota Symfony do GLPI 11 (/plugins/agentmobile/api/<action>);
-     * se receber 404 (ex.: cache ainda não atualizado ou GLPI 10), tenta automaticamente
-     * o endpoint fallback (/plugins/agentmobile/front/api.php?action=<action>).
+     * Envia para o endpoint universal (/plugins/agentmobile/front/api.php?action=<action>),
+     * que funciona em GLPI 10/11/12 (Nginx/Apache) sem depender do cache de rotas Symfony.
+     * Caso receba 404/405/500, tenta automaticamente a rota Symfony (/plugins/agentmobile/api/<action>).
      */
     private fun <T> postWithFallback(
         serverBaseUrl: String,
@@ -98,13 +98,13 @@ class ApiClient {
         parser: (JSONObject) -> T
     ): ApiResult<T> {
         val base = serverBaseUrl.trimEnd('/')
-        val primaryUrl = "$base/plugins/agentmobile/api/$action"
+        val primaryUrl = "$base/plugins/agentmobile/front/api.php?action=$action"
         val primaryResult = execute(buildPost(primaryUrl, bearerToken, jsonBody), parser)
-        if (primaryResult.success || primaryResult.httpCode != 404) {
+        if (primaryResult.success || primaryResult.httpCode !in setOf(404, 405, 500)) {
             return primaryResult
         }
 
-        val fallbackUrl = "$base/plugins/agentmobile/front/api.php?action=$action"
+        val fallbackUrl = "$base/plugins/agentmobile/api/$action"
         return execute(buildPost(fallbackUrl, bearerToken, jsonBody), parser)
     }
 
