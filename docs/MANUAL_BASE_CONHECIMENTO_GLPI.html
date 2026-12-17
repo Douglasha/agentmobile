@@ -46,13 +46,13 @@
 <img class="img-wide" style="max-width: 520px;" src="images/manual/02_modal_qr_baixar_apk.png" alt="Modal Baixar Agent Mobile APK">
 
 <ol start="4">
-    <li>Na página do <strong>Cloud Hospital Unimed</strong>, toque em <code>app-release.apk</code>.</li>
+    <li>Na página do <strong><code>drive.unimed256.coop.br</code></strong>, toque em <code>app-release.apk</code>.</li>
     <li>Quando o navegador exibir o alerta <em>"O arquivo pode ser nocivo"</em>, toque em <strong>Baixar mesmo assim</strong> (trata-se do aplicativo corporativo oficial assinado pela T.I.).</li>
     <li>Ao concluir o download, toque em <strong>Abrir</strong>.</li>
 </ol>
 <div class="img-grid">
     <div class="img-card">
-        <img src="images/manual/03_nextcloud_arquivo_apk.jpg" alt="Arquivo no Cloud Unimed">
+        <img src="images/manual/03_nextcloud_arquivo_apk.jpg" alt="Arquivo no drive.unimed256.coop.br">
         <div class="img-caption">1. Toque em app-release.apk</div>
     </div>
     <div class="img-card">
@@ -181,6 +181,36 @@
         <div class="img-caption">Tela bloqueada (Área Restrita — T.I.)</div>
     </div>
 </div>
+
+<h2>Etapa 5 — Telas de Gerenciamento no GLPI</h2>
+<p>Após a instalação nos aparelhos, toda a gestão e rastreabilidade da frota é acompanhada em três telas integradas ao GLPI:</p>
+
+<h3>5.1. Painel Geral &amp; Mapa da Frota (Aplicações Unimed &rarr; Agent Mobile)</h3>
+<ul>
+    <li><strong>Cards de Status (KPIs):</strong> exibem total de pareados, dispositivos <strong>Online</strong> (verde), em <strong>Atenção</strong> (amarelo), <strong>Inativos</strong> acima do limite de horas (vermelho), com <strong>GPS</strong> e em modo <strong>Device Owner</strong>.</li>
+    <li><strong>Mapa da Frota (OpenStreetMap):</strong> mostra a última posição de cada dispositivo com marcadores coloridos e link direto para o cadastro do ativo.</li>
+    <li><strong>Tabela de Dispositivos:</strong> permite busca instantânea (ativo, usuário, patrimônio, IMEI ou IP), filtro por status, <strong>Exportar CSV</strong> (compatível com Excel), <strong>Atualizar lista</strong> sem recarregar a página e <strong>Revogar</strong> o acesso de aparelhos perdidos/roubados.</li>
+</ul>
+<img class="img-wide" src="images/manual/20_glpi_painel_frota.jpg" alt="Painel Geral e Mapa da Frota no GLPI">
+
+<h3>5.2. Aba "Agent Mobile" dentro do Ativo Telefone (Ativos &rarr; Telefones)</h3>
+<ul>
+    <li><strong>Telemetria &amp; Rastreabilidade:</strong> UUID, fabricante/modelo, versão do Android + patch de segurança, versão do APK, bateria, armazenamento, RAM, Wi-Fi/IP e horários de último Heartbeat e Inventário.</li>
+    <li><strong>Identificadores (IMEI / Serial / Patrimônio):</strong> consulta e edição manual preservada entre sincronizações.</li>
+    <li><strong>Última Localização &amp; Histórico GPS:</strong> mapa individual com trajeto recente e tabela de coordenadas, precisão (m), provedor e bateria.</li>
+    <li><strong>Aplicativos Instalados &amp; Abas Nativas:</strong> lista os apps instalados e espelha automaticamente para as abas nativas <strong>Sistemas operacionais</strong>, <strong>Softwares</strong> e <strong>Portas de rede</strong> (preenchendo a coluna <em>Conectividade - IP</em>).</li>
+</ul>
+<img class="img-wide" src="images/manual/21_glpi_aba_phone_detalhes.jpg" alt="Aba Agent Mobile dentro do ativo Telefone">
+
+<h3>5.3. Configurações do Plugin (Agent Mobile &rarr; Configurações)</h3>
+<ul>
+    <li><strong>Endereço Público do GLPI (HTTPS):</strong> define a URL externa (<code>https://glpi.unimed256.coop.br</code>) gravada nos QR Codes para funcionamento em Wi-Fi e 4G/5G.</li>
+    <li><strong>Sincronização &amp; Geolocalização:</strong> controla intervalos de Inventário (360 min), Heartbeat/GPS (60 min), alerta de inatividade (48h), ativação global de GPS e retenção de histórico (30 dias — LGPD).</li>
+    <li><strong>Espelhamento nas Abas Nativas:</strong> ativa/desativa sincronização com <strong>Softwares</strong> e <strong>Portas de rede</strong>.</li>
+    <li><strong>Alerta Automático de Inatividade:</strong> habilita abertura automática de chamados via ação automática <code>CheckInactiveDevices</code> (com Grupo Técnico e Categoria ITIL configuráveis, sem duplicidade e com acompanhamento automático ao voltar online).</li>
+    <li><strong>Distribuição do APK:</strong> define a <strong>Última Versão do APK</strong> (notificada dentro da Área T.I. do app) e a <strong>URL de Download do APK</strong> (usada no botão <em>Baixar Agente / QR Code</em>).</li>
+</ul>
+<img class="img-wide" src="images/manual/22_glpi_configuracoes_plugin.jpg" alt="Configurações do Plugin Agent Mobile">
 
 <h2>Checklist Rápido antes de Entregar o Aparelho</h2>
 <table class="checklist">
