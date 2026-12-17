@@ -67,6 +67,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var layoutActions: LinearLayout
     private lateinit var btnBatteryOptimization: Button
     private lateinit var btnAntiHibernation: Button
+    private lateinit var btnCheckUpdate: Button
     private lateinit var etServerUrl: EditText
     private lateinit var etToken: EditText
     private lateinit var etAssetTag: EditText
@@ -130,6 +131,7 @@ class MainActivity : AppCompatActivity() {
         layoutActions = findViewById(R.id.layoutActions)
         btnBatteryOptimization = findViewById(R.id.btnBatteryOptimization)
         btnAntiHibernation = findViewById(R.id.btnAntiHibernation)
+        btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
         etServerUrl = findViewById(R.id.etServerUrl)
         etToken = findViewById(R.id.etToken)
         etAssetTag = findViewById(R.id.etAssetTag)
@@ -164,6 +166,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnPermissions).setOnClickListener { requestLocationPermissions() }
         btnBatteryOptimization.setOnClickListener { requestIgnoreBatteryOptimization() }
         btnAntiHibernation.setOnClickListener { requestDisableHibernation() }
+        btnCheckUpdate.setOnClickListener { checkAndOfferApkUpdate() }
         findViewById<Button>(R.id.btnUnpair).setOnClickListener { confirmUnpair() }
 
         refreshUi()
@@ -343,6 +346,96 @@ class MainActivity : AppCompatActivity() {
             }
         }
         appendLog("Aberta configuração de anti-hibernação (90 dias).")
+    }
+
+    private fun checkAndOfferApkUpdate() {
+        if (!prefs.isEnrolled()) return
+        btnCheckUpdate.isEnabled = false
+        btnCheckUpdate.text = "Consultando versão no GLPI..."
+        appendLog("Verificando atualização do APK no GLPI...")
+
+        uiScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                apiClient.fetchLatestVersion(prefs.serverUrl)
+            }
+
+            btnCheckUpdate.isEnabled = true
+
+            if (result.success && result.data != null) {
+                prefs.latestApkVersion = result.data.latestApkVersion
+                prefs.latestApkUrl = result.data.latestApkUrl
+                refreshUi()
+
+                val remoteVer = result.data.latestApkVersion
+                val downloadUrl = result.data.latestApkUrl
+                val currentVer = BuildConfig.VERSION_NAME
+
+                if (downloadUrl.isBlank()) {
+                    appendLog("Nenhuma URL de download do APK configurada no GLPI.")
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Configure a 'URL de Download do APK' nas Configurações do plugin no GLPI.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@launch
+                }
+
+                val hasUpdate = isNewerVersion(remoteVer, currentVer)
+                val dialogTitle = if (hasUpdate) {
+                    "Atualização disponível (v$remoteVer)"
+                } else {
+                    "Aplicativo atualizado (v$currentVer)"
+                }
+                val dialogMessage = if (hasUpdate) {
+                    "Versão instalada: v$currentVer\nNova versão no GLPI: v$remoteVer\n\nDeseja baixar o APK atualizado?"
+                } else {
+                    "Versão instalada: v$currentVer\nÚltima versão no GLPI: v${remoteVer.ifBlank { currentVer }}\n\nVocê já está na versão mais recente. Deseja abrir o link de download mesmo assim?"
+                }
+
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(dialogTitle)
+                    .setMessage(dialogMessage)
+                    .setPositiveButton("Baixar APK") { _, _ ->
+                        openApkDownloadUrl(downloadUrl)
+                    }
+                    .setNegativeButton("Fechar", null)
+                    .show()
+            } else {
+                refreshUi()
+                appendLog("Erro ao verificar atualização: ${result.errorMessage}")
+                Toast.makeText(
+                    this@MainActivity,
+                    "Não foi possível verificar atualização: ${result.errorMessage}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun openApkDownloadUrl(url: String) {
+        keepUnlockedForSystemDialog = true
+        runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            startActivity(intent)
+            appendLog("Link de download do APK aberto: $url")
+        }.onFailure {
+            keepUnlockedForSystemDialog = false
+            appendLog("Falha ao abrir link do APK: ${it.message}")
+            Toast.makeText(this, "Não foi possível abrir o link: $url", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun isNewerVersion(remote: String, current: String): Boolean {
+        val rParts = remote.trim().removePrefix("v").removePrefix("V").split(".").map { it.toIntOrNull() ?: 0 }
+        val cParts = current.trim().removePrefix("v").removePrefix("V").split(".").map { it.toIntOrNull() ?: 0 }
+        if (rParts.all { it == 0 }) return false
+        val maxLen = maxOf(rParts.size, cParts.size)
+        for (i in 0 until maxLen) {
+            val rv = rParts.getOrElse(i) { 0 }
+            val cv = cParts.getOrElse(i) { 0 }
+            if (rv != cv) return rv > cv
+        }
+        return false
     }
 
     private fun applyQrPayload(raw: String) {
@@ -571,6 +664,17 @@ class MainActivity : AppCompatActivity() {
         }
         btnAntiHibernation.setBackgroundColor(
             Color.parseColor(if (hibernationFree) "#15803D" else "#206BC4")
+        )
+
+        val updateAvailable = isNewerVersion(prefs.latestApkVersion, BuildConfig.VERSION_NAME) &&
+            prefs.latestApkUrl.isNotBlank()
+        btnCheckUpdate.text = if (updateAvailable) {
+            "Nova versão disponível (v${prefs.latestApkVersion}) — Baixar APK"
+        } else {
+            "Verificar Atualização do APK (v${BuildConfig.VERSION_NAME})"
+        }
+        btnCheckUpdate.setBackgroundColor(
+            Color.parseColor(if (updateAvailable) "#D97706" else "#475569")
         )
 
         tvStatusBadge.text = "STATUS: PAREADO E ATIVO"

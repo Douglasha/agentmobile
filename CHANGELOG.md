@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes do projeto seguem versionamento semântico (`MAJOR.MINOR.PATCH`).
 
+## [1.3.3] - 2026-12-17
+
+### Aplicativo Android (`android-agent` v1.3.3 / `versionCode 6`)
+- **Botão "Verificar / Baixar Atualização do APK" na área T.I.:** Compara automaticamente a versão instalada com `latest_apk_version` configurada no GLPI (recebida na `policy` e consultada em tempo real via `/version`), destaca o botão em laranja quando há nova versão disponível e abre o link configurado (`latest_apk_url`) para baixar e instalar a atualização por cima mantendo o pareamento.
+
+---
+
 ## [1.3.2] - 2026-12-17
 
 ### Aplicativo Android (`android-agent` v1.3.2 / `versionCode 5`)

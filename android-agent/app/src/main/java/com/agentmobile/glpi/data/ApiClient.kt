@@ -85,6 +85,35 @@ class ApiClient {
         }
     }
 
+    fun fetchLatestVersion(serverBaseUrl: String): ApiResult<VersionInfo> {
+        val base = serverBaseUrl.trimEnd('/')
+        val parser: (JSONObject) -> VersionInfo = { json ->
+            VersionInfo(
+                latestApkVersion = json.optString("latest_apk_version", "").trim(),
+                latestApkUrl = json.optString("latest_apk_url", "").trim()
+            )
+        }
+
+        val primaryReq = Request.Builder()
+            .url("$base/plugins/agentmobile/front/api.php?action=version")
+            .get()
+            .header("Accept", "application/json")
+            .build()
+
+        val primaryResult = execute(primaryReq, parser)
+        if (primaryResult.success || primaryResult.httpCode !in setOf(404, 405, 500)) {
+            return primaryResult
+        }
+
+        val fallbackReq = Request.Builder()
+            .url("$base/plugins/agentmobile/api/version")
+            .get()
+            .header("Accept", "application/json")
+            .build()
+
+        return execute(fallbackReq, parser)
+    }
+
     /**
      * Envia para o endpoint universal (/plugins/agentmobile/front/api.php?action=<action>),
      * que funciona em GLPI 10/11/12 (Nginx/Apache) sem depender do cache de rotas Symfony.

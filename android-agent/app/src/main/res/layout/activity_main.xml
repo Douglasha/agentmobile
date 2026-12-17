@@ -331,6 +331,13 @@
                 android:layout_marginBottom="8dp" />
 
             <Button
+                android:id="@+id/btnCheckUpdate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Verificar Atualização do APK"
+                android:layout_marginBottom="8dp" />
+
+            <Button
                 android:id="@+id/btnUnpair"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

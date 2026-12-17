@@ -88,6 +88,14 @@ class SecurePrefs(context: Context) {
         get() = prefs.getString(KEY_LAST_HEARTBEAT_AT, "") ?: ""
         set(value) = prefs.edit().putString(KEY_LAST_HEARTBEAT_AT, value).apply()
 
+    var latestApkVersion: String
+        get() = prefs.getString(KEY_LATEST_APK_VERSION, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_LATEST_APK_VERSION, value.trim()).apply()
+
+    var latestApkUrl: String
+        get() = prefs.getString(KEY_LATEST_APK_URL, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_LATEST_APK_URL, value.trim()).apply()
+
     fun isEnrolled(): Boolean = serverUrl.isNotBlank() && deviceToken.isNotBlank()
 
     fun applyPolicy(policy: AgentPolicy): Boolean {
@@ -100,6 +108,8 @@ class SecurePrefs(context: Context) {
             .putLong(KEY_HEARTBEAT_INTERVAL, policy.heartbeatIntervalMinutes)
             .putBoolean(KEY_GPS_ENABLED, policy.gpsEnabled)
             .putBoolean(KEY_COLLECT_SYSTEM_APPS, policy.collectSystemApps)
+            .putString(KEY_LATEST_APK_VERSION, policy.latestApkVersion.trim())
+            .putString(KEY_LATEST_APK_URL, policy.latestApkUrl.trim())
             .apply()
 
         return intervalsChanged
@@ -129,5 +139,7 @@ class SecurePrefs(context: Context) {
         private const val KEY_COLLECT_SYSTEM_APPS = "collect_system_apps"
         private const val KEY_LAST_INVENTORY_AT = "last_inventory_at"
         private const val KEY_LAST_HEARTBEAT_AT = "last_heartbeat_at"
+        private const val KEY_LATEST_APK_VERSION = "latest_apk_version"
+        private const val KEY_LATEST_APK_URL = "latest_apk_url"
     }
 }

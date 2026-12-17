@@ -158,3 +158,8 @@ data class AdminUser(
     val login: String,
     val name: String
 )
+
+data class VersionInfo(
+    val latestApkVersion: String,
+    val latestApkUrl: String
+)
