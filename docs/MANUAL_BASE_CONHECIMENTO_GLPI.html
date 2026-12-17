@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual de Instalação e Configuração — Agent Mobile GLPI</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #1e293b; line-height: 1.6; max-width: 960px; margin: 24px auto; padding: 0 16px; background: #ffffff; }
+        h1 { color: #0f4c81; border-bottom: 2px solid #0f4c81; padding-bottom: 8px; }
+        h2 { color: #0f4c81; margin-top: 32px; border-left: 4px solid #0f4c81; padding-left: 10px; }
+        h3 { color: #1e3a5f; margin-top: 20px; }
+        .box-info { background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 4px; margin: 14px 0; }
+        .box-warn { background: #fffbeb; border-left: 4px solid #d97706; padding: 12px 16px; border-radius: 4px; margin: 14px 0; }
+        .box-ok { background: #f0fdf4; border-left: 4px solid #16a34a; padding: 12px 16px; border-radius: 4px; margin: 14px 0; }
+        .img-wide { max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; margin: 10px 0; display: block; }
+        .img-grid { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0; }
+        .img-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; background: #f8fafc; text-align: center; width: 250px; }
+        .img-card img { max-width: 100%; max-height: 430px; border-radius: 4px; }
+        .img-caption { font-size: 12px; color: #475569; margin-top: 6px; font-weight: 600; }
+        code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.92em; }
+        table.checklist { width: 100%; border-collapse: collapse; margin: 14px 0; }
+        table.checklist th, table.checklist td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+        table.checklist th { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+<h1>Manual de Instalação e Configuração — Agent Mobile GLPI (Android)</h1>
+
+<div class="box-info">
+    <strong>Público-alvo:</strong> Equipe de T.I. / Suporte Técnico<br>
+    <strong>Objetivo:</strong> Padronizar a instalação, o pareamento sem duplicidade de cadastro e a configuração de permissões do aplicativo <strong>Agent Mobile GLPI</strong> nos celulares e tablets corporativos Android.<br>
+    <strong>Pré-requisitos:</strong> Dispositivo Android 8.0+ com conexão Wi-Fi ou 4G/5G e conta da T.I. com permissão no plugin <em>Agent Mobile</em> no GLPI.
+</div>
+
+<h2>Etapa 1 — Baixar e Instalar o Aplicativo (APK)</h2>
+<ol>
+    <li>No computador, acesse o GLPI em <strong>Aplicações Unimed &rarr; Agent Mobile</strong>.</li>
+    <li>No card <strong>Novo Pareamento (QR Code)</strong> à direita, clique em <strong>Baixar Agente / QR Code</strong>.</li>
+</ol>
+<img class="img-wide" src="images/manual/01_menu_agent_mobile_glpi.jpg" alt="Acesso ao menu Aplicações Unimed > Agent Mobile">
+
+<ol start="3">
+    <li>No celular ou tablet Android, abra a <strong>Câmera</strong> e aponte para o QR Code exibido na tela para abrir o link de download do APK.</li>
+</ol>
+<img class="img-wide" style="max-width: 520px;" src="images/manual/02_modal_qr_baixar_apk.png" alt="Modal Baixar Agent Mobile APK">
+
+<ol start="4">
+    <li>Na página do <strong>Cloud Hospital Unimed</strong>, toque em <code>app-release.apk</code>.</li>
+    <li>Quando o navegador exibir o alerta <em>"O arquivo pode ser nocivo"</em>, toque em <strong>Baixar mesmo assim</strong> (trata-se do aplicativo corporativo oficial assinado pela T.I.).</li>
+    <li>Ao concluir o download, toque em <strong>Abrir</strong>.</li>
+</ol>
+<div class="img-grid">
+    <div class="img-card">
+        <img src="images/manual/03_nextcloud_arquivo_apk.jpg" alt="Arquivo no Cloud Unimed">
+        <div class="img-caption">1. Toque em app-release.apk</div>
+    </div>
+    <div class="img-card">
+        <img src="images/manual/04_aviso_baixar_mesmo_assim.jpg" alt="Confirmar download">
+        <div class="img-caption">2. Toque em Baixar mesmo assim</div>
+    </div>
+    <div class="img-card">
+        <img src="images/manual/06_download_concluido_abrir.jpg" alt="Download concluído">
+        <div class="img-caption">3. Toque em Abrir</div>
+    </div>
+</div>
+
+<ol start="7">
+    <li>Se o Android solicitar autorização para <strong>instalar apps de fontes desconhecidas</strong> (do navegador/gerenciador de arquivos), <strong>libere a permissão</strong> e volte.</li>
+    <li>Toque em <strong>Instalar</strong> e, ao finalizar, abra o aplicativo <strong>Agent Mobile GLPI</strong>. Caso o Google Play Protect ou o verificador do aparelho tente bloquear por ser um app corporativo fora da Play Store, escolha <strong>Instalar assim mesmo / Permitir</strong>.</li>
+</ol>
+<div class="img-grid">
+    <div class="img-card">
+        <img src="images/manual/07_instalar_app_android.jpg" alt="Instalar app">
+        <div class="img-caption">4. Toque em Instalar</div>
+    </div>
+    <div class="img-card">
+        <img src="images/manual/08_app_instalado_nao_pareado.jpg" alt="App aberto não pareado">
+        <div class="img-caption">5. Tela inicial (Não Pareado)</div>
+    </div>
+</div>
+
+<h2>Etapa 2 — Gerar Token e Parear o Dispositivo no GLPI</h2>
+<ol>
+    <li>No painel <strong>Agent Mobile</strong> do GLPI (card <strong>Novo Pareamento</strong>):
+        <ul>
+            <li>Confirme que a <strong>URL usada nos QR Codes</strong> exibe <code>https://glpi.unimed256.coop.br</code>.</li>
+            <li><strong>Para evitar cadastros duplicados:</strong> informe o <strong>Patrimônio / Nº de Inventário</strong> no campo <em>Patrimônio / Tag</em> (ex.: <code>1557</code>) <strong>ou</strong> selecione o ativo no campo <em>Vincular a Telefone já existente</em>.</li>
+            <li><em>(Opcional)</em> Selecione o <strong>Usuário Responsável</strong> caso ainda não esteja vinculado no GLPI.</li>
+            <li>Clique em <strong>Gerar Token / QR Code</strong>.</li>
+        </ul>
+    </li>
+</ol>
+<img class="img-wide" style="max-width: 460px;" src="images/manual/09_glpi_novo_pareamento_patrimonio.png" alt="Formulário Novo Pareamento">
+<img class="img-wide" src="images/manual/10_glpi_token_qr_gerado.png" alt="QR Code de pareamento gerado">
+
+<ol start="2">
+    <li>No celular/tablet, toque em <strong>Escanear QR Code do GLPI</strong> (conceda permissão de Câmera se solicitado) e leia o QR Code exibido no computador.</li>
+    <li>Confira que a URL, o Token e o Patrimônio foram preenchidos automaticamente e toque em <strong>Parear Dispositivo</strong>.</li>
+    <li>Aguarde aparecer <strong>STATUS: PAREADO E ATIVO</strong> (o inventário inicial é enviado automaticamente).</li>
+</ol>
+<div class="img-grid">
+    <div class="img-card">
+        <img src="images/manual/11_app_qr_lido_parear.jpg" alt="QR Code lido">
+        <div class="img-caption">QR lido — toque em Parear Dispositivo</div>
+    </div>
+    <div class="img-card">
+        <img src="images/manual/12_app_pareado_setup_inicial.jpg" alt="Pareado e ativo">
+        <div class="img-caption">Pareado com sucesso (Setup Inicial)</div>
+    </div>
+</div>
+
+<h2>Etapa 3 — Configurar Permissões Obrigatórias (GPS, Bateria e Anti-hibernação)</h2>
+<div class="box-warn">
+    <strong>Atenção:</strong> Logo após parear, o app permanece desbloqueado em <em>Sessão T.I.: Setup Inicial</em> para que você configure os 3 itens abaixo. <strong>Não pule esta etapa</strong>, pois ela garante que o dispositivo continue sincronizando em segundo plano e enviando GPS mesmo sem abrir o app.
+</div>
+
+<p>Role até a seção <strong>Ações &amp; Permissões (T.I.)</strong> e configure na ordem:</p>
+
+<h3>3.1. Localização (GPS) — "Permitir o tempo todo"</h3>
+<ol>
+    <li>Toque em <strong>Conceder Permissão de Localização (GPS)</strong>.</li>
+    <li>Na tela de Permissões de Localização do Android, marque <strong>Permitir o tempo todo</strong> e mantenha <strong>Usar local exato</strong> ativado.</li>
+</ol>
+<div class="img-grid">
+    <div class="img-card">
+        <img src="images/manual/13_app_acoes_permissoes_ti.jpg" alt="Ações e Permissões TI">
+        <div class="img-caption">Botões de Ações &amp; Permissões (T.I.)</div>
+    </div>
+    <div class="img-card">
+        <img src="images/manual/14_android_localizacao_tempo_todo.jpg" alt="Permitir o tempo todo">
+        <div class="img-caption">Marcar: Permitir o tempo todo + Local exato</div>
+    </div>
+    <div class="img-card">
+        <img src="images/manual/15_android_permissoes_resumo.jpg" alt="Resumo das permissões">
+        <div class="img-caption">Permissões conferidas (Permitido sempre)</div>
+    </div>
+</div>
+
+<h3>3.2. Bateria em Segundo Plano — "Nenhuma restrição"</h3>
+<ol>
+    <li>Toque em <strong>Liberar Bateria em Segundo Plano</strong>.</li>
+    <li>Escolha <strong>Permitir / Nenhuma restrição</strong> (evita que Samsung/Xiaomi suspendam o app em segundo plano).</li>
+</ol>
+
+<h3>3.3. Anti-hibernação (90 dias) — Desativar pausa de app sem uso</h3>
+<ol>
+    <li>Toque em <strong>Desativar Hibernação (Não revogar GPS)</strong>.</li>
+    <li>Na tela de informações do aplicativo, <strong>desligue (deixe cinza)</strong> a chave <strong>"Pausar atividade do app quando sem uso"</strong> (ou <em>"Gerenciar aplicativo não usado / Remover permissões se app não for usado"</em>).</li>
+</ol>
+<div class="img-grid">
+    <div class="img-card">
+        <img src="images/manual/16_android_bateria_nenhuma_restricao.jpg" alt="Bateria sem restrição">
+        <div class="img-caption">Bateria: Nenhuma restrição &check;</div>
+    </div>
+    <div class="img-card">
+        <img src="images/manual/17_android_anti_hibernacao_desligado.jpg" alt="Anti-hibernação desligada">
+        <div class="img-caption">Pausar app quando sem uso: DESLIGADO</div>
+    </div>
+</div>
+
+<h2>Etapa 4 — Validação Final e Bloqueio da Área T.I.</h2>
+<ol>
+    <li>Retorne ao aplicativo e verifique se os dois botões ficaram <strong>verdes</strong>:
+        <ul>
+            <li><strong>Bateria em Segundo Plano: Liberada &check;</strong></li>
+            <li><strong>Anti-hibernação (90 dias): Ativa &check;</strong></li>
+        </ul>
+    </li>
+    <li>Toque em <strong>Enviar Heartbeat + GPS Agora</strong> para registrar imediatamente a posição no mapa.</li>
+    <li>No painel do GLPI, clique em <strong>Atualizar</strong> e confirme o dispositivo <strong>Online</strong>, com pin no mapa, IP preenchido e vinculado ao ativo correto em <strong>Ativos &rarr; Telefones</strong>.</li>
+    <li>No celular/tablet, toque em <strong>Bloquear</strong> (ou feche o aplicativo — ele bloqueia automaticamente ao sair). A partir desse momento, usuários comuns verão apenas a tela informativa e o login da <strong>Área Restrita — T.I.</strong></li>
+</ol>
+<div class="img-grid">
+    <div class="img-card">
+        <img src="images/manual/18_app_tudo_liberado_verde.jpg" alt="Botões verdes liberados">
+        <div class="img-caption">Configuração concluída (Botões Verdes)</div>
+    </div>
+    <div class="img-card">
+        <img src="images/manual/19_app_area_restrita_bloqueado.jpg" alt="Tela bloqueada">
+        <div class="img-caption">Tela bloqueada (Área Restrita — T.I.)</div>
+    </div>
+</div>
+
+<h2>Checklist Rápido antes de Entregar o Aparelho</h2>
+<table class="checklist">
+    <thead>
+        <tr>
+            <th>Item</th>
+            <th>Status Esperado</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td>Cadastro no GLPI (Ativos &rarr; Telefones)</td><td>Vinculado ao patrimônio correto, sem duplicidade</td></tr>
+        <tr><td>Localização (GPS)</td><td><strong>Permitir o tempo todo</strong> + <strong>Usar local exato</strong></td></tr>
+        <tr><td>Bateria em Segundo Plano</td><td>Botão verde: <strong>Liberada &check;</strong></td></tr>
+        <tr><td>Anti-hibernação (90 dias)</td><td>Botão verde: <strong>Ativa &check;</strong></td></tr>
+        <tr><td>Mapa da Frota no GLPI</td><td>Dispositivo <strong>Online</strong> com coordenadas registradas</td></tr>
+        <tr><td>Segurança do App</td><td><strong>Bloqueado</strong> na tela Área Restrita — T.I.</td></tr>
+    </tbody>
+</table>
+
+<div class="box-ok">
+    <strong>Manutenção &amp; Atualizações Futuras:</strong><br>
+    &bull; <strong>O app precisa ficar aberto?</strong> Não. Após configurado, envia Heartbeat + GPS automaticamente a cada 60 min e Inventário completo a cada 6h em segundo plano (mesmo após reiniciar o celular).<br>
+    &bull; <strong>Acessar a Área T.I. novamente:</strong> abra o app e autentique com seu <strong>usuário e senha do GLPI/rede</strong> (liberado somente para colaboradores da T.I. com permissão no Agent Mobile).<br>
+    &bull; <strong>Atualizar versão do APK:</strong> na Área T.I., toque em <strong>Verificar Atualização do APK</strong> (fica laranja quando há versão nova no GLPI) e instale por cima sem perder o pareamento.
+</div>
+
+</body>
+</html>
