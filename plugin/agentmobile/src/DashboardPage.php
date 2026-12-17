@@ -33,7 +33,7 @@ final class DashboardPage
             'latest_apk_version' => PluginConfig::getString('latest_apk_version', '1.3.0'),
             'latest_apk_url'     => trim(PluginConfig::getString('latest_apk_url', '')),
             'effective_base_url' => self::detectServerBaseUrl(),
-            'plugin_version'     => defined('PLUGIN_AGENTMOBILE_VERSION') ? PLUGIN_AGENTMOBILE_VERSION : '1.3.1',
+            'plugin_version'     => defined('PLUGIN_AGENTMOBILE_VERSION') ? PLUGIN_AGENTMOBILE_VERSION : '1.3.4',
             'can_manage'         => Rights::canManage(),
             'can_configure'      => Rights::canConfigure(),
             'csrf_token'         => Session::getNewCSRFToken(),

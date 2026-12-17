@@ -47,6 +47,7 @@ switch ($action) {
         $qrPayload = json_encode($qrData, JSON_UNESCAPED_SLASHES);
 
         $_SESSION['plugin_agentmobile_last_token'] = [
+            'id'         => $generated['id'],
             'token'      => $generated['token'],
             'expires_at' => $generated['expires_at'],
             'server_url' => $serverUrl,

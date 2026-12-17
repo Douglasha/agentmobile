@@ -2,6 +2,14 @@
 
 Todas as alterações relevantes do projeto seguem versionamento semântico (`MAJOR.MINOR.PATCH`).
 
+## [1.3.4] - 2026-12-17
+
+### Plugin GLPI (`plugin/agentmobile`)
+- **Remoção automática do QR Code já utilizado ao clicar em "Atualizar":** O painel verifica via `data-token-id` se o token temporário exibido na tela já foi consumido pelo pareamento (ou expirado/revogado) e substitui automaticamente o QR Code pela confirmação de pareamento concluído (além de incluir botão `×` para fechar manualmente).
+- **Contraste dos botões no tema Unimed:** Ajustados os botões **Atualizar** e **Baixar Agente / QR Code** para `btn-outline-secondary`, garantindo melhor legibilidade.
+
+---
+
 ## [1.3.3] - 2026-12-17
 
 ### Aplicativo Android (`android-agent` v1.3.3 / `versionCode 6`)
