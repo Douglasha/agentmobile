@@ -19,6 +19,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.IntentCompat
 import com.agentmobile.glpi.BuildConfig
 import com.agentmobile.glpi.R
 import com.agentmobile.glpi.admin.AgentDeviceAdminReceiver
@@ -65,6 +66,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var layoutIdentifiers: LinearLayout
     private lateinit var layoutActions: LinearLayout
     private lateinit var btnBatteryOptimization: Button
+    private lateinit var btnAntiHibernation: Button
     private lateinit var etServerUrl: EditText
     private lateinit var etToken: EditText
     private lateinit var etAssetTag: EditText
@@ -127,6 +129,7 @@ class MainActivity : AppCompatActivity() {
         layoutIdentifiers = findViewById(R.id.layoutIdentifiers)
         layoutActions = findViewById(R.id.layoutActions)
         btnBatteryOptimization = findViewById(R.id.btnBatteryOptimization)
+        btnAntiHibernation = findViewById(R.id.btnAntiHibernation)
         etServerUrl = findViewById(R.id.etServerUrl)
         etToken = findViewById(R.id.etToken)
         etAssetTag = findViewById(R.id.etAssetTag)
@@ -160,6 +163,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnHeartbeatNow).setOnClickListener { sendHeartbeatNow() }
         findViewById<Button>(R.id.btnPermissions).setOnClickListener { requestLocationPermissions() }
         btnBatteryOptimization.setOnClickListener { requestIgnoreBatteryOptimization() }
+        btnAntiHibernation.setOnClickListener { requestDisableHibernation() }
         findViewById<Button>(R.id.btnUnpair).setOnClickListener { confirmUnpair() }
 
         refreshUi()
@@ -287,6 +291,58 @@ class MainActivity : AppCompatActivity() {
             }
         }
         appendLog("Solicitada liberação de bateria em segundo plano.")
+    }
+
+    private fun isHibernationDisabled(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching { packageManager.isAutoRevokeWhitelisted }.getOrDefault(false)
+        } else {
+            true
+        }
+    }
+
+    private fun requestDisableHibernation() {
+        if (isHibernationDisabled()) {
+            Toast.makeText(
+                this,
+                "Anti-hibernação já está ativa! O Android não vai revogar permissões deste app.",
+                Toast.LENGTH_SHORT
+            ).show()
+            appendLog("Anti-hibernação (90 dias) já está protegida.")
+            refreshUi()
+            return
+        }
+
+        keepUnlockedForSystemDialog = true
+        Toast.makeText(
+            this,
+            "Desative 'Pausar atividade / Remover permissões se o app não for usado'.",
+            Toast.LENGTH_LONG
+        ).show()
+
+        val launched = runCatching {
+            val intent = IntentCompat.createManageUnusedAppRestrictionsIntent(this, packageName)
+            startActivity(intent)
+            true
+        }.getOrDefault(false)
+
+        if (!launched) {
+            runCatching {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                )
+            }.onFailure {
+                keepUnlockedForSystemDialog = false
+                Toast.makeText(
+                    this,
+                    "Abra Configurações -> Aplicativos -> Agent Mobile e desative a pausa de app não usado.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        appendLog("Aberta configuração de anti-hibernação (90 dias).")
     }
 
     private fun applyQrPayload(raw: String) {
@@ -448,6 +504,7 @@ class MainActivity : AppCompatActivity() {
         val isOwner = AgentDeviceAdminReceiver.isDeviceOwner(this)
         val hasGpsPerm = LocationCollector(this).hasLocationPermission()
         val batteryFree = isIgnoringBatteryOptimizations()
+        val hibernationFree = isHibernationDisabled()
 
         if (!enrolled) {
             // Ainda não pareado: exibe tela de setup/QR Code (já protegida pelo token temporário do GLPI)
@@ -507,6 +564,14 @@ class MainActivity : AppCompatActivity() {
         btnBatteryOptimization.setBackgroundColor(
             Color.parseColor(if (batteryFree) "#15803D" else "#206BC4")
         )
+        btnAntiHibernation.text = if (hibernationFree) {
+            "Anti-hibernação (90 dias): Ativa ✓"
+        } else {
+            "Desativar Hibernação (Não revogar GPS)"
+        }
+        btnAntiHibernation.setBackgroundColor(
+            Color.parseColor(if (hibernationFree) "#15803D" else "#206BC4")
+        )
 
         tvStatusBadge.text = "STATUS: PAREADO E ATIVO"
         tvStatusBadge.setTextColor(Color.parseColor("#16A34A"))
@@ -516,6 +581,7 @@ class MainActivity : AppCompatActivity() {
             appendLine("Modo: ${if (isOwner) "Device Owner (IMEI/Serial auto)" else "Padrão"}")
             appendLine("GPS Política/Permissão: ${if (prefs.gpsEnabled) "Ativo" else "Desativado"} / ${if (hasGpsPerm) "Concedida" else "Pendente"}")
             appendLine("Bateria 2º Plano: ${if (batteryFree) "Sem restrições ✓" else "Restrita (recomendado liberar)"}")
+            appendLine("Anti-hibernação (90d): ${if (hibernationFree) "Protegido ✓" else "Pendente (recomendado desativar)"}")
             appendLine("Intervalos: Inv ${prefs.syncIntervalMinutes}m | HB ${prefs.heartbeatIntervalMinutes}m")
             appendLine("Último Inventário: ${prefs.lastInventoryAt.ifBlank { "-" }}")
             append("Último Heartbeat: ${prefs.lastHeartbeatAt.ifBlank { "-" }}")

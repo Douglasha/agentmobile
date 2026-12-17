@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes do projeto seguem versionamento semântico (`MAJOR.MINOR.PATCH`).
 
+## [1.3.2] - 2026-12-17
+
+### Aplicativo Android (`android-agent` v1.3.2 / `versionCode 5`)
+- **Botão e indicador "Anti-hibernação (90 dias)":** Verifica via `PackageManager.isAutoRevokeWhitelisted` (Android 11+) se o app está protegido contra pausa/revogação automática de permissões de apps não abertos e abre diretamente a tela de configuração do sistema (`IntentCompat.createManageUnusedAppRestrictionsIntent`) para desativar em 1 toque, mantendo a sessão da T.I. aberta ao retornar.
+
+---
+
 ## [1.3.1] - 2026-12-17
 
 ### Plugin GLPI (`plugin/agentmobile`)
