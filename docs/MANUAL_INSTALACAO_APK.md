@@ -91,6 +91,15 @@ Logo após o pareamento, a sessão fica temporariamente aberta (`Sessão T.I.: S
 
 ![Desativar pausa de app sem uso](images/manual/17_android_anti_hibernacao_desligado.jpg)
 
+### 3.4. Apenas para Xiaomi / POCO / Redmi — *"Início automático em segundo plano"*
+Nos celulares **Xiaomi, POCO e Redmi** (MIUI / HyperOS), além da bateria sem restrições, é obrigatório ativar o início automático em segundo plano para que o sistema não pause o envio de métricas com a tela apagada:
+1. Abra **Configurações → Apps** do aparelho e toque em **Início automático em segundo plano**.
+2. Localize o **Agent Mobile GLPI** e **ative a chave (azul)**.
+
+| Apps → Início Automático em Segundo Plano | Ativar para Agent Mobile GLPI |
+| :---: | :---: |
+| ![Menu Apps Xiaomi](images/manual/17b_xiaomi_apps_inicio_automatico.jpg) | ![Início automático ativado](images/manual/17c_xiaomi_inicio_automatico_ativado.jpg) |
+
 ---
 
 ## Etapa 4 — Validação Final e Bloqueio da Área T.I.

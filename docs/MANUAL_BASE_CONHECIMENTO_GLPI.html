@@ -159,6 +159,25 @@
     </div>
 </div>
 
+<h3>3.4. Apenas para Xiaomi / POCO / Redmi — "Início automático em segundo plano"</h3>
+<div class="box-warn">
+    <strong>Importante (Xiaomi / POCO / Redmi):</strong> No HyperOS/MIUI, além de liberar a bateria, é necessário ativar o <strong>Início automático em segundo plano</strong> para evitar longos intervalos sem envio de métricas com a tela desligada.
+</div>
+<ol>
+    <li>Abra <strong>Configurações &rarr; Apps</strong> no aparelho e toque em <strong>Início automático em segundo plano</strong>.</li>
+    <li>Localize o <strong>Agent Mobile GLPI</strong> e <strong>ative a chave (azul)</strong>.</li>
+</ol>
+<div class="img-grid">
+    <div class="img-card">
+        <img src="images/manual/17b_xiaomi_apps_inicio_automatico.jpg" alt="Apps - Início automático em segundo plano">
+        <div class="img-caption">1. Apps &rarr; Início automático em 2º plano</div>
+    </div>
+    <div class="img-card">
+        <img src="images/manual/17c_xiaomi_inicio_automatico_ativado.jpg" alt="Agent Mobile GLPI ativado">
+        <div class="img-caption">2. Ativar chave do Agent Mobile GLPI</div>
+    </div>
+</div>
+
 <h2>Etapa 4 — Validação Final e Bloqueio da Área T.I.</h2>
 <ol>
     <li>Retorne ao aplicativo e verifique se os dois botões ficaram <strong>verdes</strong>:
@@ -225,6 +244,7 @@
         <tr><td>Localização (GPS)</td><td><strong>Permitir o tempo todo</strong> + <strong>Usar local exato</strong></td></tr>
         <tr><td>Bateria em Segundo Plano</td><td>Botão verde: <strong>Liberada &check;</strong></td></tr>
         <tr><td>Anti-hibernação (90 dias)</td><td>Botão verde: <strong>Ativa &check;</strong></td></tr>
+        <tr><td>Xiaomi / POCO / Redmi (se aplicável)</td><td><strong>Início automático em segundo plano</strong> ativado</td></tr>
         <tr><td>Mapa da Frota no GLPI</td><td>Dispositivo <strong>Online</strong> com coordenadas registradas</td></tr>
         <tr><td>Segurança do App</td><td><strong>Bloqueado</strong> na tela Área Restrita — T.I.</td></tr>
     </tbody>
