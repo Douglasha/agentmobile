@@ -131,8 +131,13 @@ Após a instalação nos aparelhos, o acompanhamento contínuo da frota corporat
   * Exibe status, ativo GLPI, usuário responsável, patrimônio/IMEI, versão do Android/APK, bateria, IP/rede, último Heartbeat/Inventário e link direto das coordenadas no mapa.
   * Conta com **busca instantânea** (por nome, usuário, patrimônio, IMEI ou IP), **filtro por status**, botão **Exportar CSV** (pronto para Excel) e **Atualizar lista** (atualiza em tempo real sem recarregar a página).
   * O botão **Revogar** bloqueia imediatamente o token de um aparelho em caso de perda, roubo ou desligamento.
+* **Modo Foco do Ativo (Master-Detail — v1.4.0+):**
+  * Ao clicar em qualquer **linha da tabela** ou em um **marcador no mapa**, a linha fica destacada em verde, o card lateral de pareamento dá lugar ao painel **Telemetria & Rastreabilidade** do equipamento selecionado (com botão **Abrir Ativo ↗**) e o mapa foca automaticamente no **trajeto GPS recente** com o resumo das últimas 5 leituras no rodapé.
+  * Para retornar à visão completa da frota e ao formulário de pareamento, clique em **← Ver toda a frota**, no botão **×**, em **Voltar para Novo Pareamento** ou pressione **`Esc`**.
 
 ![Painel Geral e Mapa da Frota no GLPI](images/manual/20_glpi_painel_frota.jpg)
+
+![Painel em Modo Foco do Ativo — Telemetria e Trajeto GPS](images/manual/20b_glpi_painel_foco_ativo.jpg)
 
 ### 5.2. Aba `Agent Mobile` dentro do Ativo `Telefone` (`Ativos → Telefones`)
 Clicando sobre qualquer dispositivo na tabela (ou abrindo o cadastro em **Ativos → Telefones**), a aba **Agent Mobile** centraliza os detalhes técnicos daquele equipamento:
