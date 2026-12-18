@@ -107,32 +107,68 @@
     {% endif %}
 
     <div class="row g-4 mb-4">
-        {# Mapa de Frota (OpenStreetMap + Leaflet — Custo Zero) #}
+        {# Mapa de Frota / Foco & Trajeto do Ativo (OpenStreetMap + Leaflet — Custo Zero) #}
         <div class="col-lg-8">
             <div class="card h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h3 class="card-title mb-0">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h3 class="card-title mb-0" id="agentmobile-map-title">
                         <i class="ti ti-map-pin me-1"></i> Mapa da Frota (OpenStreetMap)
                     </h3>
-                    <span class="badge {{ gps_enabled ? 'bg-success-lt' : 'bg-secondary-lt' }}">
-                        {{ gps_enabled ? 'GPS Ativo na Política' : 'GPS Desativado' }}
-                    </span>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span id="agentmobile-gps-policy-badge" class="badge {{ gps_enabled ? 'bg-success-lt' : 'bg-secondary-lt' }}">
+                            {{ gps_enabled ? 'GPS Ativo na Política' : 'GPS Desativado' }}
+                        </span>
+                        <div id="agentmobile-map-focus-actions" class="d-none d-flex flex-wrap align-items-center gap-2">
+                            <button type="button" id="agentmobile-btn-back-fleet" class="btn btn-sm btn-outline-secondary" title="Voltar para visão completa da frota (Esc)">
+                                <i class="ti ti-arrow-left me-1"></i> Ver toda a frota
+                            </button>
+                            <a id="agentmobile-btn-open-osm" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary d-none">
+                                <i class="ti ti-external-link me-1"></i> Abrir no OpenStreetMap
+                            </a>
+                        </div>
+                    </div>
                 </div>
-                <div class="card-body p-0">
+                <div class="card-body p-0 position-relative">
                     <div id="agentmobile-fleet-map" style="height: 390px; width: 100%; background: #f3f5f8;"></div>
+                    <div id="agentmobile-map-empty-overlay" class="d-none position-absolute top-50 start-50 translate-middle bg-white border rounded shadow-sm px-3 py-2 text-center small text-muted" style="z-index: 500; max-width: 320px;">
+                        <i class="ti ti-map-off me-1"></i>
+                        <span id="agentmobile-map-empty-text">Nenhuma coordenada GPS registrada para este dispositivo ainda.</span>
+                    </div>
                 </div>
-                <div class="card-footer small text-muted">
+                <div class="card-footer small text-muted" id="agentmobile-map-footer-fleet">
                     Exibindo <span id="agentmobile-map-count">{{ map_markers|length }}</span> dispositivo(s) com coordenadas registradas.
                     Marcadores: <span class="text-success fw-bold">Verde</span> = Online,
                     <span class="text-warning fw-bold">Amarelo</span> = Atenção,
                     <span class="text-danger fw-bold">Vermelho</span> = Inativo.
+                    <span class="d-none d-md-inline ms-1">Clique em um dispositivo na lista ou no mapa para focar.</span>
+                </div>
+                <div class="card-footer p-2 d-none" id="agentmobile-map-footer-detail">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-1 mb-1">
+                        <span class="small text-muted" id="agentmobile-detail-gps-summary">Últimas leituras GPS</span>
+                        <a id="agentmobile-detail-gps-full-link" href="#" class="small d-none">Ver histórico completo no ativo ↗</a>
+                    </div>
+                    <div id="agentmobile-detail-gps-table-wrap" class="table-responsive d-none" style="max-height: 155px; overflow-y: auto;">
+                        <table class="table table-sm table-striped mb-0 small">
+                            <thead>
+                                <tr>
+                                    <th>Data/Hora</th>
+                                    <th>Latitude</th>
+                                    <th>Longitude</th>
+                                    <th>Precisão</th>
+                                    <th>Provedor</th>
+                                    <th>Bateria</th>
+                                </tr>
+                            </thead>
+                            <tbody id="agentmobile-detail-gps-tbody"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
 
-        {# Formulário de Novo Pareamento #}
+        {# Card Direito: Novo Pareamento (padrão) <-> Telemetria & Rastreabilidade (quando selecionado) #}
         <div class="col-lg-4">
-            <div class="card h-100">
+            <div class="card h-100" id="agentmobile-card-pairing">
                 <div class="card-header">
                     <h3 class="card-title mb-0">
                         <i class="ti ti-qrcode me-1"></i> Novo Pareamento (QR Code)
@@ -224,6 +260,80 @@
                     {% endif %}
                 </div>
             </div>
+
+            {# Card de Telemetria & Rastreabilidade do Ativo Selecionado #}
+            <div class="card h-100 d-none" id="agentmobile-card-telemetry">
+                <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                    <h3 class="card-title mb-0">
+                        <i class="ti ti-activity me-1"></i> Telemetria &amp; Rastreabilidade
+                    </h3>
+                    <div class="d-flex align-items-center gap-1">
+                        <span id="agentmobile-detail-badges"></span>
+                        <button type="button" id="agentmobile-btn-close-detail" class="btn-close ms-1" aria-label="Fechar" title="Voltar para Novo Pareamento (Esc)"></button>
+                    </div>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 mb-3 rounded bg-light border">
+                        <div class="min-w-0">
+                            <div class="fw-bold text-truncate" id="agentmobile-detail-name">-</div>
+                            <div class="small text-muted text-truncate" id="agentmobile-detail-subtitle">-</div>
+                        </div>
+                        <a id="agentmobile-detail-open-phone" href="#" class="btn btn-sm btn-outline-secondary d-none flex-shrink-0">
+                            Abrir Ativo ↗
+                        </a>
+                    </div>
+
+                    <div id="agentmobile-detail-loading" class="d-none text-center text-muted py-5">
+                        <i class="ti ti-refresh agentmobile-spinning fs-2 mb-2"></i>
+                        <div class="small">Carregando telemetria e trajeto GPS...</div>
+                    </div>
+
+                    <div id="agentmobile-detail-error" class="d-none alert alert-danger small mb-0"></div>
+
+                    <dl class="row mb-0 small agentmobile-telemetry-dl" id="agentmobile-detail-dl">
+                        <dt class="col-5 text-muted">UUID do Agente</dt>
+                        <dd class="col-7 font-monospace text-break mb-2" id="agentmobile-dt-uuid">-</dd>
+
+                        <dt class="col-5 text-muted">Fabricante / Modelo</dt>
+                        <dd class="col-7 mb-2" id="agentmobile-dt-model">-</dd>
+
+                        <dt class="col-5 text-muted">Android / Patch</dt>
+                        <dd class="col-7 mb-2" id="agentmobile-dt-os">-</dd>
+
+                        <dt class="col-5 text-muted">Versão do APK</dt>
+                        <dd class="col-7 mb-2" id="agentmobile-dt-apk">-</dd>
+
+                        <dt class="col-5 text-muted">Bateria</dt>
+                        <dd class="col-7 mb-2" id="agentmobile-dt-battery">-</dd>
+
+                        <dt class="col-5 text-muted">Armazenamento</dt>
+                        <dd class="col-7 mb-2" id="agentmobile-dt-storage">-</dd>
+
+                        <dt class="col-5 text-muted">Memória RAM</dt>
+                        <dd class="col-7 mb-2" id="agentmobile-dt-ram">-</dd>
+
+                        <dt class="col-5 text-muted">Rede / IP / Wi-Fi</dt>
+                        <dd class="col-7 text-break mb-2" id="agentmobile-dt-network">-</dd>
+
+                        <dt class="col-5 text-muted">IMEI / Serial</dt>
+                        <dd class="col-7 font-monospace text-break mb-2" id="agentmobile-dt-imei">-</dd>
+
+                        <dt class="col-5 text-muted">Último Heartbeat</dt>
+                        <dd class="col-7 mb-2" id="agentmobile-dt-hb">-</dd>
+
+                        <dt class="col-5 text-muted">Último Inventário</dt>
+                        <dd class="col-7 mb-2" id="agentmobile-dt-inv">-</dd>
+
+                        <dt class="col-5 text-muted">Apps Inventariados</dt>
+                        <dd class="col-7 mb-0" id="agentmobile-dt-apps">-</dd>
+                    </dl>
+                </div>
+                <div class="card-footer">
+                    <button type="button" id="agentmobile-btn-new-pairing" class="btn btn-sm btn-outline-secondary w-100">
+                        <i class="ti ti-qrcode me-1"></i> Voltar para Novo Pareamento
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -268,7 +378,7 @@
                 </thead>
                 <tbody id="agentmobile-devices-tbody">
                     {% for d in devices %}
-                        <tr data-status="{{ d.computed_status }}" data-search="{{ (d.phone_name ~ ' ' ~ d.device_name ~ ' ' ~ d.manufacturer ~ ' ' ~ d.model ~ ' ' ~ d.user_display ~ ' ' ~ d.asset_tag ~ ' ' ~ d.phone_asset_tag ~ ' ' ~ d.imei ~ ' ' ~ d.serial_number ~ ' ' ~ d.ip_address ~ ' ' ~ d.wifi_ssid)|lower }}">
+                        <tr class="agentmobile-device-row" data-device-id="{{ d.id }}" data-status="{{ d.computed_status }}" data-search="{{ (d.phone_name ~ ' ' ~ d.device_name ~ ' ' ~ d.manufacturer ~ ' ' ~ d.model ~ ' ' ~ d.user_display ~ ' ' ~ d.asset_tag ~ ' ' ~ d.phone_asset_tag ~ ' ' ~ d.imei ~ ' ' ~ d.serial_number ~ ' ' ~ d.ip_address ~ ' ' ~ d.wifi_ssid)|lower }}" title="Clique na linha para ver telemetria e trajeto no painel">
                             <td>
                                 {% if d.computed_status == 'online' %}
                                     <span class="badge bg-success text-white">Online</span>
@@ -408,6 +518,20 @@
     display: inline-block;
     animation: agentmobile-spin 0.8s linear infinite;
 }
+.agentmobile-device-row {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.agentmobile-device-row.is-selected {
+    background-color: rgba(0, 153, 93, 0.09) !important;
+    box-shadow: inset 4px 0 0 0 #00995d;
+}
+.agentmobile-device-row.is-selected td:first-child {
+    padding-left: 1rem;
+}
+.agentmobile-telemetry-dl dt {
+    font-weight: 500;
+}
 </style>
 
 <script>
@@ -421,7 +545,13 @@
 
     let fleetMap = null;
     let markersLayer = null;
+    let focusLayer = null;
     let apkQrRendered = false;
+
+    let latestFleetMarkers = Array.isArray(initialMarkers) ? initialMarkers : [];
+    let selectedDeviceId = null;
+    let selectedDetailData = null;
+    let detailAbortController = null;
 
     function loadScript(src, onload) {
         const s = document.createElement('script');
@@ -453,6 +583,29 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
+    }
+
+    function formatDecimalBr(val, digits) {
+        if (val === null || val === undefined || Number.isNaN(Number(val))) return '-';
+        return Number(val).toLocaleString('pt-BR', {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits
+        });
+    }
+
+    function buildStatusBadgeHtml(status, isRevoked, isDeviceOwner) {
+        let badge = '<span class="badge bg-danger text-white">Inativo</span>';
+        if (isRevoked || status === 'revoked') {
+            badge = '<span class="badge bg-secondary text-white">Revogado</span>';
+        } else if (status === 'online') {
+            badge = '<span class="badge bg-success text-white">Online</span>';
+        } else if (status === 'warning') {
+            badge = '<span class="badge bg-warning text-dark">Atenção</span>';
+        }
+        if (isDeviceOwner) {
+            badge += ' <span class="badge bg-azure-lt">Device Owner</span>';
+        }
+        return badge;
     }
 
     // 1. QR Code de Pareamento (quando recém-gerado)
@@ -530,16 +683,26 @@
         }
     }
 
-    // 3. Mapa Leaflet + OpenStreetMap (atualizável dinamicamente)
+    // 3. Mapa Leaflet + OpenStreetMap (Modo Frota <-> Modo Foco & Trajeto)
     function renderFleetMarkers(markers, fitView) {
+        latestFleetMarkers = Array.isArray(markers) ? markers : [];
+        const countEl = document.getElementById('agentmobile-map-count');
+        if (countEl) {
+            countEl.textContent = String(latestFleetMarkers.length);
+        }
+
         if (!fleetMap || !markersLayer || typeof L === 'undefined') {
             return;
         }
+        if (focusLayer) {
+            focusLayer.clearLayers();
+        }
         markersLayer.clearLayers();
+
         const colors = { online: '#2fb344', warning: '#f76707', offline: '#d63939' };
         const bounds = [];
 
-        markers.forEach((m) => {
+        latestFleetMarkers.forEach((m) => {
             const color = colors[m.status] || '#667382';
             const marker = L.circleMarker([m.lat, m.lng], {
                 radius: 9,
@@ -547,25 +710,127 @@
                 color: '#ffffff',
                 weight: 2,
                 opacity: 1,
-                fillOpacity: 0.9
+                fillOpacity: 0.92
             }).addTo(markersLayer);
 
-            const link = m.phone_id ? `<br><a href="${rootDoc}/front/phone.form.php?id=${m.phone_id}">Abrir ativo no GLPI</a>` : '';
-            const bat = m.battery !== null && m.battery !== undefined ? `<br>Bateria: ${m.battery}%` : '';
-            marker.bindPopup(`<strong>${escapeHtml(m.name)}</strong><br>Usuário: ${escapeHtml(m.user)}${bat}<br>GPS: ${escapeHtml(m.location_at)}${link}`);
+            const bat = m.battery !== null && m.battery !== undefined ? ` • ${m.battery}%` : '';
+            marker.bindTooltip(
+                `<strong>${escapeHtml(m.name)}</strong><br>${escapeHtml(m.user || '-')}${bat}<br><span class="text-muted">Clique para ver telemetria e trajeto</span>`,
+                { direction: 'top', offset: [0, -6] }
+            );
+            marker.on('click', () => {
+                selectDevice(m.id);
+            });
             bounds.push([m.lat, m.lng]);
         });
 
-        const countEl = document.getElementById('agentmobile-map-count');
-        if (countEl) {
-            countEl.textContent = String(markers.length);
+        if (fitView && bounds.length === 1) {
+            fleetMap.flyTo(bounds[0], 15, { duration: 0.6 });
+        } else if (fitView && bounds.length > 1) {
+            fleetMap.fitBounds(bounds, { padding: [35, 35], maxZoom: 16 });
+        }
+    }
+
+    function renderFocusedDeviceMap(detail, animateMap) {
+        const overlayEl = document.getElementById('agentmobile-map-empty-overlay');
+        const overlayTextEl = document.getElementById('agentmobile-map-empty-text');
+        const osmBtn = document.getElementById('agentmobile-btn-open-osm');
+
+        if (!fleetMap || !focusLayer || !markersLayer || typeof L === 'undefined') {
+            return;
         }
 
-        if (fitView && bounds.length === 1) {
-            fleetMap.setView(bounds[0], 15);
-        } else if (fitView && bounds.length > 1) {
-            fleetMap.fitBounds(bounds, { padding: [30, 30] });
+        markersLayer.clearLayers();
+        focusLayer.clearLayers();
+
+        const dev = detail.device || {};
+        const points = Array.isArray(detail.locations) ? detail.locations : [];
+
+        // Caso não haja pontos na tabela de histórico, mas haja last_latitude no device
+        let plotPoints = points;
+        if (plotPoints.length === 0 && detail.gps_enabled && dev.last_latitude !== null && dev.last_longitude !== null) {
+            plotPoints = [{
+                latitude: dev.last_latitude,
+                longitude: dev.last_longitude,
+                accuracy: dev.last_accuracy,
+                provider: null,
+                battery_level: dev.battery_level,
+                captured_at: dev.last_location_at || '-'
+            }];
         }
+
+        if (!detail.gps_enabled || plotPoints.length === 0) {
+            if (osmBtn) osmBtn.classList.add('d-none');
+            if (overlayEl) {
+                overlayEl.classList.remove('d-none');
+                if (overlayTextEl) {
+                    overlayTextEl.textContent = detail.gps_enabled
+                        ? 'Nenhuma coordenada GPS registrada para este dispositivo ainda.'
+                        : 'A coleta de geolocalização GPS está desativada na política do plugin.';
+                }
+            }
+            return;
+        }
+
+        if (overlayEl) overlayEl.classList.add('d-none');
+
+        const latest = plotPoints[0];
+        if (osmBtn) {
+            osmBtn.href = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(latest.latitude)}&mlon=${encodeURIComponent(latest.longitude)}#map=16/${encodeURIComponent(latest.latitude)}/${encodeURIComponent(latest.longitude)}`;
+            osmBtn.classList.remove('d-none');
+        }
+
+        const latlngs = plotPoints.map((p) => [p.latitude, p.longitude]);
+        if (latlngs.length > 1) {
+            L.polyline(latlngs, {
+                color: '#206bc4',
+                weight: 3.5,
+                opacity: 0.8
+            }).addTo(focusLayer);
+
+            // Pontos intermediários do trajeto
+            for (let i = 1; i < plotPoints.length; i++) {
+                const pt = plotPoints[i];
+                const accTxt = pt.accuracy !== null && pt.accuracy !== undefined ? ` • ±${formatDecimalBr(pt.accuracy, 1)}m` : '';
+                const batTxt = pt.battery_level !== null && pt.battery_level !== undefined ? ` • ${pt.battery_level}%` : '';
+                L.circleMarker([pt.latitude, pt.longitude], {
+                    radius: 4.5,
+                    fillColor: '#206bc4',
+                    color: '#ffffff',
+                    weight: 1.5,
+                    opacity: 1,
+                    fillOpacity: 0.85
+                }).bindTooltip(
+                    `${escapeHtml(pt.captured_at)}${accTxt}${batTxt}`,
+                    { direction: 'top', offset: [0, -4] }
+                ).addTo(focusLayer);
+            }
+        }
+
+        const latestAcc = latest.accuracy !== null && latest.accuracy !== undefined
+            ? `<br>Precisão: ${formatDecimalBr(latest.accuracy, 1)} m` : '';
+        const latestProv = latest.provider ? ` (${escapeHtml(latest.provider)})` : '';
+        const latestBat = latest.battery_level !== null && latest.battery_level !== undefined
+            ? `<br>Bateria: ${escapeHtml(latest.battery_level)}%` : '';
+
+        const mainMarker = L.marker([latest.latitude, latest.longitude])
+            .addTo(focusLayer)
+            .bindPopup(
+                `<strong>Última posição — ${escapeHtml(dev.display_name || '')}</strong><br>${escapeHtml(latest.captured_at || '-')}${latestAcc}${latestProv}${latestBat}`
+            );
+
+        if (animateMap) {
+            const bounds = L.latLngBounds(latlngs);
+            const ne = bounds.getNorthEast();
+            const sw = bounds.getSouthWest();
+            const spread = Math.abs(ne.lat - sw.lat) + Math.abs(ne.lng - sw.lng);
+            if (latlngs.length === 1 || spread < 0.0005) {
+                fleetMap.flyTo([latest.latitude, latest.longitude], 16, { duration: 0.65 });
+            } else {
+                fleetMap.flyToBounds(bounds, { padding: [45, 45], maxZoom: 16, duration: 0.65 });
+            }
+        }
+        mainMarker.openPopup();
     }
 
     function initFleetMap() {
@@ -581,7 +846,13 @@
         }).addTo(fleetMap);
 
         markersLayer = L.layerGroup().addTo(fleetMap);
-        renderFleetMarkers(initialMarkers, true);
+        focusLayer = L.layerGroup().addTo(fleetMap);
+
+        if (selectedDeviceId !== null && selectedDetailData) {
+            renderFocusedDeviceMap(selectedDetailData, true);
+        } else {
+            renderFleetMarkers(latestFleetMarkers, true);
+        }
     }
 
     if (typeof L === 'undefined') {
@@ -591,7 +862,286 @@
         initFleetMap();
     }
 
-    // 4. Refresh AJAX sem recarregar a página inteira (preserva QR Code aberto)
+    // 4. Master-Detail: Seleção de Dispositivo, Telemetria & Trajeto GPS
+    function syncSelectedRowHighlight() {
+        const tbody = document.getElementById('agentmobile-devices-tbody');
+        if (!tbody) return;
+        tbody.querySelectorAll('tr.agentmobile-device-row').forEach((tr) => {
+            const rowId = Number(tr.getAttribute('data-device-id') || '0');
+            tr.classList.toggle('is-selected', selectedDeviceId !== null && rowId === selectedDeviceId);
+        });
+    }
+
+    function setFocusUiMode(isFocused, deviceName) {
+        const pairingCard = document.getElementById('agentmobile-card-pairing');
+        const telemetryCard = document.getElementById('agentmobile-card-telemetry');
+        const mapTitle = document.getElementById('agentmobile-map-title');
+        const policyBadge = document.getElementById('agentmobile-gps-policy-badge');
+        const focusActions = document.getElementById('agentmobile-map-focus-actions');
+        const footerFleet = document.getElementById('agentmobile-map-footer-fleet');
+        const footerDetail = document.getElementById('agentmobile-map-footer-detail');
+        const overlayEl = document.getElementById('agentmobile-map-empty-overlay');
+
+        if (isFocused) {
+            if (pairingCard) pairingCard.classList.add('d-none');
+            if (telemetryCard) telemetryCard.classList.remove('d-none');
+            if (policyBadge) policyBadge.classList.add('d-none');
+            if (focusActions) focusActions.classList.remove('d-none');
+            if (footerFleet) footerFleet.classList.add('d-none');
+            if (footerDetail) footerDetail.classList.remove('d-none');
+            if (mapTitle) {
+                mapTitle.innerHTML = `<i class="ti ti-route me-1"></i> Localização &amp; Trajeto — ${escapeHtml(deviceName || 'Carregando...')}`;
+            }
+        } else {
+            if (telemetryCard) telemetryCard.classList.add('d-none');
+            if (pairingCard) pairingCard.classList.remove('d-none');
+            if (focusActions) focusActions.classList.add('d-none');
+            if (policyBadge) policyBadge.classList.remove('d-none');
+            if (footerDetail) footerDetail.classList.add('d-none');
+            if (footerFleet) footerFleet.classList.remove('d-none');
+            if (overlayEl) overlayEl.classList.add('d-none');
+            if (mapTitle) {
+                mapTitle.innerHTML = '<i class="ti ti-map-pin me-1"></i> Mapa da Frota (OpenStreetMap)';
+            }
+        }
+
+        if (fleetMap) {
+            setTimeout(() => { fleetMap.invalidateSize(); }, 50);
+        }
+    }
+
+    function renderDeviceTelemetryPanel(detail) {
+        const dev = detail.device || {};
+        const locations = Array.isArray(detail.locations) ? detail.locations : [];
+
+        const mapTitle = document.getElementById('agentmobile-map-title');
+        if (mapTitle) {
+            mapTitle.innerHTML = `<i class="ti ti-route me-1"></i> Localização &amp; Trajeto — ${escapeHtml(dev.display_name || '-')}`;
+        }
+
+        const badgesEl = document.getElementById('agentmobile-detail-badges');
+        if (badgesEl) {
+            badgesEl.innerHTML = buildStatusBadgeHtml(dev.computed_status, dev.is_revoked, dev.is_device_owner);
+        }
+
+        const nameEl = document.getElementById('agentmobile-detail-name');
+        if (nameEl) nameEl.textContent = dev.display_name || '-';
+
+        const subParts = [];
+        if (dev.user_display && dev.user_display !== '-') subParts.push(dev.user_display);
+        if (dev.asset_tag) subParts.push('Patrimônio: ' + dev.asset_tag);
+        const subEl = document.getElementById('agentmobile-detail-subtitle');
+        if (subEl) subEl.textContent = subParts.length ? subParts.join(' • ') : 'Sem usuário/patrimônio vinculado';
+
+        const openPhoneBtn = document.getElementById('agentmobile-detail-open-phone');
+        const gpsFullLink = document.getElementById('agentmobile-detail-gps-full-link');
+        if (dev.phone_url) {
+            if (openPhoneBtn) {
+                openPhoneBtn.href = dev.phone_url;
+                openPhoneBtn.classList.remove('d-none');
+            }
+            if (gpsFullLink) {
+                gpsFullLink.href = dev.phone_url;
+                gpsFullLink.classList.remove('d-none');
+            }
+        } else {
+            if (openPhoneBtn) openPhoneBtn.classList.add('d-none');
+            if (gpsFullLink) gpsFullLink.classList.add('d-none');
+        }
+
+        const setText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        };
+
+        setText('agentmobile-dt-uuid', dev.device_uuid || '-');
+        setText('agentmobile-dt-model', `${dev.manufacturer || '-'} ${dev.model || ''}`.trim());
+        setText('agentmobile-dt-os', `Android ${dev.os_version || '-'} (Patch: ${dev.security_patch || '-'})`);
+        setText('agentmobile-dt-apk', dev.agent_version || '-');
+        setText(
+            'agentmobile-dt-battery',
+            dev.battery_level !== null && dev.battery_level !== undefined
+                ? `${dev.battery_level}%${dev.is_charging ? ' (Carregando ⚡)' : ''}`
+                : '-'
+        );
+
+        if (dev.storage_total_mb) {
+            const freeGb = formatDecimalBr((dev.storage_free_mb || 0) / 1024, 1);
+            const totalGb = formatDecimalBr(dev.storage_total_mb / 1024, 1);
+            setText('agentmobile-dt-storage', `${freeGb} GB livres de ${totalGb} GB`);
+        } else {
+            setText('agentmobile-dt-storage', '-');
+        }
+
+        if (dev.ram_total_mb) {
+            setText('agentmobile-dt-ram', `${dev.ram_free_mb ?? '-'} MB livres / ${dev.ram_total_mb} MB totais`);
+        } else {
+            setText('agentmobile-dt-ram', '-');
+        }
+
+        const ssidPart = dev.wifi_ssid ? ` (${dev.wifi_ssid})` : '';
+        setText('agentmobile-dt-network', `${dev.network_type || '-'} | ${dev.ip_address || '-'}${ssidPart}`);
+        setText('agentmobile-dt-imei', dev.imei || dev.serial_number || 'Não informado');
+        setText('agentmobile-dt-hb', dev.last_heartbeat_at || '-');
+        setText('agentmobile-dt-inv', dev.last_inventory_at || '-');
+        setText('agentmobile-dt-apps', `${Number(dev.apps_count || 0)} aplicativo(s)`);
+
+        // Mini-histórico de GPS no rodapé do mapa (últimas 5 leituras)
+        const summaryEl = document.getElementById('agentmobile-detail-gps-summary');
+        const tableWrap = document.getElementById('agentmobile-detail-gps-table-wrap');
+        const gpsTbody = document.getElementById('agentmobile-detail-gps-tbody');
+
+        if (!detail.gps_enabled) {
+            if (summaryEl) summaryEl.textContent = 'Geolocalização GPS desativada nas configurações.';
+            if (tableWrap) tableWrap.classList.add('d-none');
+        } else if (locations.length === 0) {
+            if (summaryEl) summaryEl.textContent = 'Nenhuma leitura GPS registrada para este dispositivo ainda.';
+            if (tableWrap) tableWrap.classList.add('d-none');
+        } else {
+            const recent = locations.slice(0, 5);
+            if (summaryEl) {
+                summaryEl.textContent = `Exibindo últimas ${recent.length} de ${locations.length} leituras GPS recentes`;
+            }
+            if (gpsTbody) {
+                gpsTbody.innerHTML = recent.map((loc) => `
+                    <tr>
+                        <td>${escapeHtml(loc.captured_at)}</td>
+                        <td class="font-monospace">${escapeHtml(loc.latitude)}</td>
+                        <td class="font-monospace">${escapeHtml(loc.longitude)}</td>
+                        <td>${loc.accuracy !== null && loc.accuracy !== undefined ? formatDecimalBr(loc.accuracy, 1) + ' m' : '-'}</td>
+                        <td>${escapeHtml(loc.provider || '-')}</td>
+                        <td>${loc.battery_level !== null && loc.battery_level !== undefined ? escapeHtml(loc.battery_level) + '%' : '-'}</td>
+                    </tr>
+                `).join('');
+            }
+            if (tableWrap) tableWrap.classList.remove('d-none');
+        }
+    }
+
+    async function loadDeviceDetails(deviceId, options) {
+        const opts = Object.assign({ silent: false, animateMap: true }, options || {});
+        const loadingEl = document.getElementById('agentmobile-detail-loading');
+        const errorEl = document.getElementById('agentmobile-detail-error');
+        const dlEl = document.getElementById('agentmobile-detail-dl');
+
+        if (detailAbortController) {
+            detailAbortController.abort();
+        }
+        detailAbortController = new AbortController();
+        const signal = detailAbortController.signal;
+
+        if (!opts.silent) {
+            if (loadingEl) loadingEl.classList.remove('d-none');
+            if (errorEl) errorEl.classList.add('d-none');
+            if (dlEl) dlEl.classList.add('d-none');
+        }
+
+        try {
+            const resp = await fetch(`${rootDoc}/plugins/agentmobile/front/device_details.php?id=${encodeURIComponent(deviceId)}`, {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' },
+                signal
+            });
+            if (!resp.ok) {
+                throw new Error('HTTP ' + resp.status);
+            }
+            const data = await resp.json();
+            if (selectedDeviceId !== Number(deviceId)) {
+                return;
+            }
+
+            selectedDetailData = data;
+            if (loadingEl) loadingEl.classList.add('d-none');
+            if (errorEl) errorEl.classList.add('d-none');
+            if (dlEl) dlEl.classList.remove('d-none');
+
+            renderDeviceTelemetryPanel(data);
+            renderFocusedDeviceMap(data, opts.animateMap);
+        } catch (err) {
+            if (err && err.name === 'AbortError') {
+                return;
+            }
+            if (selectedDeviceId !== Number(deviceId)) {
+                return;
+            }
+            if (loadingEl) loadingEl.classList.add('d-none');
+            if (errorEl) {
+                errorEl.textContent = 'Não foi possível carregar os detalhes deste dispositivo. Tente clicar em Atualizar.';
+                errorEl.classList.remove('d-none');
+            }
+        }
+    }
+
+    function selectDevice(deviceId) {
+        const idNum = Number(deviceId);
+        if (!idNum || idNum <= 0) return;
+
+        selectedDeviceId = idNum;
+        selectedDetailData = null;
+        syncSelectedRowHighlight();
+
+        // Pré-preenche nome imediatamente a partir da linha selecionada enquanto carrega via AJAX
+        const row = document.querySelector(`#agentmobile-devices-tbody tr[data-device-id="${idNum}"]`);
+        const previewName = row ? (row.querySelector('.fw-bold')?.textContent?.trim() || 'Dispositivo') : 'Dispositivo';
+        const nameEl = document.getElementById('agentmobile-detail-name');
+        if (nameEl) nameEl.textContent = previewName;
+
+        setFocusUiMode(true, previewName);
+        const telemetryCardEl = document.getElementById('agentmobile-card-telemetry');
+        if (telemetryCardEl) {
+            const rect = telemetryCardEl.getBoundingClientRect();
+            if (rect.top < 12) {
+                telemetryCardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+        loadDeviceDetails(idNum, { silent: false, animateMap: true });
+    }
+
+    function clearSelection() {
+        if (detailAbortController) {
+            detailAbortController.abort();
+            detailAbortController = null;
+        }
+        selectedDeviceId = null;
+        selectedDetailData = null;
+        syncSelectedRowHighlight();
+        setFocusUiMode(false);
+        renderFleetMarkers(latestFleetMarkers, latestFleetMarkers.length > 0);
+    }
+
+    // Delegação de clique nas linhas da tabela (sem interferir em links ou botões de ação)
+    const devicesTbodyEl = document.getElementById('agentmobile-devices-tbody');
+    if (devicesTbodyEl) {
+        devicesTbodyEl.addEventListener('click', (ev) => {
+            if (ev.target.closest('a, button, form, input, select')) {
+                return;
+            }
+            const row = ev.target.closest('tr.agentmobile-device-row[data-device-id]');
+            if (!row) return;
+            const idNum = Number(row.getAttribute('data-device-id') || '0');
+            if (idNum > 0) {
+                selectDevice(idNum);
+            }
+        });
+    }
+
+    const closeDetailBtn = document.getElementById('agentmobile-btn-close-detail');
+    const newPairingBtn = document.getElementById('agentmobile-btn-new-pairing');
+    const backFleetBtn = document.getElementById('agentmobile-btn-back-fleet');
+    if (closeDetailBtn) closeDetailBtn.addEventListener('click', clearSelection);
+    if (newPairingBtn) newPairingBtn.addEventListener('click', clearSelection);
+    if (backFleetBtn) backFleetBtn.addEventListener('click', clearSelection);
+
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && selectedDeviceId !== null) {
+            const modalOpen = apkModalEl && apkModalEl.classList.contains('show');
+            if (!modalOpen) {
+                clearSelection();
+            }
+        }
+    });
+
+    // 5. Refresh AJAX sem recarregar a página inteira (preserva QR Code aberto e dispositivo selecionado)
     function renderDevicesTable(devices) {
         const tbody = document.getElementById('agentmobile-devices-tbody');
         if (!tbody) return;
@@ -644,7 +1194,9 @@
                 d.imei, d.serial_number, d.ip_address, d.wifi_ssid
             ].filter(Boolean).join(' ').toLowerCase();
 
-            return `<tr data-status="${escapeHtml(d.computed_status || 'offline')}" data-search="${escapeHtml(searchBlob)}">
+            const selectedClass = selectedDeviceId !== null && Number(d.id) === selectedDeviceId ? ' is-selected' : '';
+
+            return `<tr class="agentmobile-device-row${selectedClass}" data-device-id="${Number(d.id)}" data-status="${escapeHtml(d.computed_status || 'offline')}" data-search="${escapeHtml(searchBlob)}" title="Clique na linha para ver telemetria e trajeto no painel">
                 <td>${statusBadge}${ownerBadge}</td>
                 <td>${nameHtml}<div class="small text-muted">${escapeHtml((d.manufacturer || '') + ' ' + (d.model || ''))}</div></td>
                 <td>${escapeHtml(d.user_display || '-')}</td>
@@ -756,9 +1308,24 @@
                 }
             });
 
-            renderDevicesTable(data.devices || []);
+            const devicesList = data.devices || [];
+            latestFleetMarkers = data.map_markers || [];
+            renderDevicesTable(devicesList);
             renderActiveTokens(data.active_tokens || []);
-            renderFleetMarkers(data.map_markers || [], (data.map_markers || []).length > 0);
+
+            // Preserva seleção atual no Modo Foco; se não houver seleção, atualiza o mapa da frota
+            if (selectedDeviceId !== null) {
+                const stillExists = devicesList.some((d) => Number(d.id) === selectedDeviceId);
+                if (stillExists) {
+                    const countEl = document.getElementById('agentmobile-map-count');
+                    if (countEl) countEl.textContent = String(latestFleetMarkers.length);
+                    await loadDeviceDetails(selectedDeviceId, { silent: true, animateMap: false });
+                } else {
+                    clearSelection();
+                }
+            } else {
+                renderFleetMarkers(latestFleetMarkers, latestFleetMarkers.length > 0);
+            }
 
             // Se o QR Code exibido na tela já foi consumido (pareado) ou expirado, oculta automaticamente
             const pairingAlert = document.getElementById('agentmobile-pairing-alert');

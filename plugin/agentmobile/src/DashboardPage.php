@@ -33,7 +33,7 @@ final class DashboardPage
             'latest_apk_version' => PluginConfig::getString('latest_apk_version', '1.3.0'),
             'latest_apk_url'     => trim(PluginConfig::getString('latest_apk_url', '')),
             'effective_base_url' => self::detectServerBaseUrl(),
-            'plugin_version'     => defined('PLUGIN_AGENTMOBILE_VERSION') ? PLUGIN_AGENTMOBILE_VERSION : '1.3.4',
+            'plugin_version'     => defined('PLUGIN_AGENTMOBILE_VERSION') ? PLUGIN_AGENTMOBILE_VERSION : '1.4.0',
             'can_manage'         => Rights::canManage(),
             'can_configure'      => Rights::canConfigure(),
             'csrf_token'         => Session::getNewCSRFToken(),
@@ -98,6 +98,76 @@ final class DashboardPage
             'map_markers'   => $mapMarkers,
             'active_tokens' => $activeTokens,
             'updated_at'    => date('H:i:s'),
+        ];
+    }
+
+    /**
+     * Coleta telemetria completa e histórico GPS recente de um dispositivo sob demanda (Master-Detail).
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function collectDeviceDetail(int $deviceId): ?array
+    {
+        global $CFG_GLPI;
+
+        $device = Device::findWithPhoneDetailsById($deviceId);
+        if ($device === null) {
+            return null;
+        }
+
+        unset($device['token_hash']);
+
+        $gpsEnabled = PluginConfig::getBool('gps_enabled', true);
+        $locations  = $gpsEnabled ? LocationLog::getRecentForDevice($deviceId, 40) : [];
+        $appsCount  = AppInventory::countForDevice($deviceId);
+        $rootDoc    = (string) ($CFG_GLPI['root_doc'] ?? '');
+
+        $phoneId     = !empty($device['phones_id']) ? (int) $device['phones_id'] : null;
+        $displayName = (string) (
+            $device['phone_name']
+            ?: $device['device_name']
+            ?: ($phoneId ? 'Phone #' . $phoneId : ($device['model'] ?: $device['device_uuid']))
+        );
+
+        return [
+            'device' => [
+                'id'                => (int) $device['id'],
+                'phones_id'         => $phoneId,
+                'phone_url'         => $phoneId ? $rootDoc . '/front/phone.form.php?id=' . $phoneId : null,
+                'display_name'      => $displayName,
+                'device_uuid'       => (string) ($device['device_uuid'] ?? ''),
+                'manufacturer'      => (string) ($device['manufacturer'] ?? ''),
+                'model'             => (string) ($device['model'] ?? ''),
+                'os_version'        => (string) ($device['os_version'] ?? ''),
+                'security_patch'    => (string) ($device['security_patch'] ?? ''),
+                'agent_version'     => (string) ($device['agent_version'] ?? ''),
+                'battery_level'     => $device['battery_level'] !== null ? (int) $device['battery_level'] : null,
+                'is_charging'       => !empty($device['is_charging']),
+                'storage_free_mb'   => $device['storage_free_mb'] !== null ? (int) $device['storage_free_mb'] : null,
+                'storage_total_mb'  => $device['storage_total_mb'] !== null ? (int) $device['storage_total_mb'] : null,
+                'ram_free_mb'       => $device['ram_free_mb'] !== null ? (int) $device['ram_free_mb'] : null,
+                'ram_total_mb'      => $device['ram_total_mb'] !== null ? (int) $device['ram_total_mb'] : null,
+                'network_type'      => (string) ($device['network_type'] ?? ''),
+                'ip_address'        => (string) ($device['ip_address'] ?? ''),
+                'wifi_ssid'         => (string) ($device['wifi_ssid'] ?? ''),
+                'last_heartbeat_at' => (string) ($device['last_heartbeat_at'] ?? ''),
+                'last_inventory_at' => (string) ($device['last_inventory_at'] ?? ''),
+                'last_latitude'     => $device['last_latitude'] !== null ? (float) $device['last_latitude'] : null,
+                'last_longitude'    => $device['last_longitude'] !== null ? (float) $device['last_longitude'] : null,
+                'last_accuracy'     => $device['last_accuracy'] !== null ? (float) $device['last_accuracy'] : null,
+                'last_location_at'  => (string) ($device['last_location_at'] ?? ''),
+                'computed_status'   => (string) ($device['computed_status'] ?? 'offline'),
+                'is_revoked'        => !empty($device['is_revoked']),
+                'is_device_owner'   => !empty($device['is_device_owner']),
+                'user_display'      => (string) ($device['user_display'] ?? '-'),
+                'asset_tag'         => (string) ($device['asset_tag'] ?: ($device['phone_asset_tag'] ?? '')),
+                'imei'              => (string) ($device['imei'] ?? ''),
+                'serial_number'     => (string) ($device['serial_number'] ?? ''),
+                'apps_count'        => $appsCount,
+            ],
+            'locations'   => $locations,
+            'gps_enabled' => $gpsEnabled,
+            'updated_at'  => date('H:i:s'),
         ];
     }
 

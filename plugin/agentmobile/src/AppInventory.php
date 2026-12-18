@@ -60,4 +60,22 @@ final class AppInventory
 
         return $rows;
     }
+
+    public static function countForDevice(int $deviceId): int
+    {
+        global $DB;
+
+        $iterator = $DB->request([
+            'COUNT' => 'total',
+            'FROM'  => self::TABLE,
+            'WHERE' => ['devices_id' => $deviceId],
+        ]);
+
+        if (count($iterator) === 0) {
+            return 0;
+        }
+
+        $row = $iterator->current();
+        return (int) ($row['total'] ?? 0);
+    }
 }

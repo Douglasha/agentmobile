@@ -2,6 +2,17 @@
 
 Todas as alterações relevantes do projeto seguem versionamento semântico (`MAJOR.MINOR.PATCH`).
 
+## [1.4.0] - 2026-12-18
+
+### Plugin GLPI (`plugin/agentmobile`)
+- **Painel Master-Detail (Foco no Ativo + Telemetria & Trajeto GPS):**
+  - **Seleção bidirecional (Tabela ↔ Mapa):** Clicar em qualquer linha da tabela (ou marcador no mapa) destaca o dispositivo com borda lateral verde Unimed e entra no *Modo Foco do Ativo*, mantendo o link do nome clicável para abrir o cadastro completo em *Ativos → Telefones*.
+  - **Card direito dinâmico (Novo Pareamento ↔ Telemetria & Rastreabilidade):** Ao selecionar um dispositivo, o card *Novo Pareamento (QR Code)* é substituído por *Telemetria & Rastreabilidade* (UUID, modelo, Android/Patch, versão APK, bateria, armazenamento, RAM, rede/IP/Wi-Fi, IMEI/Serial, último Heartbeat, último Inventário e total de apps), com badge de status, botão **Abrir Ativo ↗**, botão **×** e botão **Voltar para Novo Pareamento** (além de suporte à tecla `Esc`).
+  - **Mapa com Foco e Trajeto do Ativo:** Ao selecionar um aparelho, o mapa muda para **Localização & Trajeto — \<Ativo\>**, exibe os botões **← Ver toda a frota** e **Abrir no OpenStreetMap**, faz `flyTo` / `flyToBounds` suave desenhando a *polyline* e pontos intermediários das últimas leituras GPS e exibe um resumo compacto das últimas 5 leituras no rodapé. Ao sair do foco, enquadra toda a frota novamente.
+  - **Carregamento sob demanda e resiliência:** Novo endpoint autenticado `front/device_details.php?id=...`, cancelamento de requisições concorrentes via `AbortController` e preservação automática do dispositivo selecionado ao clicar em **Atualizar**.
+
+---
+
 ## [1.3.4] - 2026-12-17
 
 ### Plugin GLPI (`plugin/agentmobile`)

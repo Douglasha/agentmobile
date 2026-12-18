@@ -159,6 +159,73 @@ final class Device extends CommonDBTM
     }
 
     /**
+     * Busca um dispositivo específico enriquecido com dados de Phone, User e Entity.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function findWithPhoneDetailsById(int $id): ?array
+    {
+        global $DB;
+
+        if ($id <= 0) {
+            return null;
+        }
+
+        $alertHours = PluginConfig::getInt('inactivity_alert_hours', 48);
+
+        $iterator = $DB->request([
+            'SELECT' => [
+                self::TABLE . '.*',
+                'glpi_phones.name AS phone_name',
+                'glpi_phones.users_id AS phone_users_id',
+                'glpi_phones.otherserial AS phone_asset_tag',
+                'glpi_users.name AS user_login',
+                'glpi_users.realname AS user_realname',
+                'glpi_users.firstname AS user_firstname',
+                'glpi_entities.completename AS entity_name',
+            ],
+            'FROM'      => self::TABLE,
+            'LEFT JOIN' => [
+                'glpi_phones' => [
+                    'ON' => [
+                        self::TABLE   => 'phones_id',
+                        'glpi_phones' => 'id',
+                    ],
+                ],
+                'glpi_users' => [
+                    'ON' => [
+                        'glpi_phones' => 'users_id',
+                        'glpi_users'  => 'id',
+                    ],
+                ],
+                'glpi_entities' => [
+                    'ON' => [
+                        self::TABLE     => 'entities_id',
+                        'glpi_entities' => 'id',
+                    ],
+                ],
+            ],
+            'WHERE' => [self::TABLE . '.id' => $id],
+            'LIMIT' => 1,
+        ]);
+
+        if (count($iterator) === 0) {
+            return null;
+        }
+
+        $row = $iterator->current();
+        $lastSeen = $row['last_heartbeat_at'] ?? $row['last_inventory_at'] ?? null;
+        $row['computed_status'] = !empty($row['is_revoked'])
+            ? 'revoked'
+            : self::computeStatus($lastSeen, $alertHours);
+
+        $fullName = trim(((string) ($row['user_firstname'] ?? '')) . ' ' . ((string) ($row['user_realname'] ?? '')));
+        $row['user_display'] = $fullName !== '' ? $fullName : ((string) ($row['user_login'] ?? '-'));
+
+        return $row;
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public static function listAllWithPhoneDetails(): array
